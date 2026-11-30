@@ -7,9 +7,9 @@ An independent Bromcom timetable companion. Flutter powers Android, Windows, mac
 
 ## Use
 
-1. On Android, Windows or macOS, press **Scrape** and sign in through Bromcom's **Microsoft** button.
+1. On Android, Windows, macOS or Linux, press **Scrape** and sign in through Bromcom's **Microsoft** button.
 2. Open **My Timetable**, select a teaching week, wait for loading to finish, and press **Scrape**. For a repeating timetable, set the number of weeks in **Settings → Timetable** before opening Bromcom. Follow the Week A, Week B, and later prompts in one session.
-3. To import homework, reopen the portal, choose **Homework** from the section menu, and press **Scrape**. Only the displayed table is imported; no homework is submitted or modified.
+3. Open the **Homework** tab, then press **Scrape homework**. After signing in, select **Homework** in Bromcom and press **Scrape**. Each import adds or updates the assignments on the displayed page of Bromcom’s table. Tick an assignment to mark it complete in Periodify. Set dates appear when Bromcom includes them in the table.
 4. Add named periods with start and end times in **Settings → Timetable**. Match the name to a Bromcom label or link a different label in the editor, for example **Afternoon tutorial** linked to **P7**. The app and paired watch use the names and times for matching lessons.
 5. Install the companion on a paired Wear OS watch. Phone and watch must share the same application ID and signing certificate. Saving a snapshot queues it to the watch; you can also press **Sync saved timetable**.
 
@@ -19,13 +19,13 @@ Press **Today** to jump back to the current date. Open **Settings → Appearance
 
 On Android, open your launcher's widget picker and look under **Periodify** for **Today’s timetable** and **Next lesson**. Long-press an added widget to resize it. Tap it to open today's timetable in the app. Widgets show saved lessons, including period times you’ve configured, directly on your home screen.
 
-On Wear OS, swipe or turn the crown to scroll through the timetable. Lesson colours and times appear on the left, with rooms on the right.
+On Wear OS, swipe or turn the crown to browse the whole day. The current lesson is larger, with compact rows for earlier and later lessons. Room names appear on the right. Switch to **Homework** and tap an assignment to see the synced details.
 
 Add **Today’s timetable** from the watch’s tile picker. Use its arrows to browse all of today’s lessons, times, and rooms. Tap the page heading or **Open** to open the watch app.
 
-To add **Now and next**, edit your watch face and choose it from Periodify for a slot that supports short text. With period times set and synced, it shows the current and next lessons as short codes, such as `MAT›ENG`. A dash means there’s no lesson in that position. Tap the complication to open the watch timetable.
+To add **Now and next**, edit your watch face and choose it from Periodify. A small-image slot shows the current lesson in bold above the lighter next lesson. Short-text slots receive both codes, and the watch face styles them. When no current or next lesson remains, the complication shows the unfinished homework count above `hw`. Tap the complication to open the timetable or homework.
 
-Web and Linux support local JSON snapshot import/export. Browser same-origin restrictions prevent a hosted web app from reading Bromcom's login session. There is no server-side password or cookie proxy.
+In the web app, press **Scrape** and open **Extension setup** to install the Periodify extension in Chrome or Edge. It captures the displayed table only when you press **Scrape** in the extension. Import the downloaded capture into Periodify. For a repeating timetable, import the teaching weeks in order.
 
 The information and downloads page ships at `/landing/` alongside the Flutter web app.
 
@@ -53,7 +53,7 @@ cd android
 ./gradlew :wear:assembleDebug
 ```
 
-For native desktop builds, install Flutter's platform-specific prerequisites. Windows WebView sign-in additionally requires Microsoft Edge WebView2 Runtime; Linux is a snapshot viewer.
+For native desktop builds, install Flutter’s platform-specific prerequisites. Windows needs Microsoft Edge WebView2 Runtime. Linux builds need `libwebkit2gtk-4.1-dev` (WebKitGTK 2.40 or later), and the Debian package declares its runtime dependency.
 
 ## Release
 

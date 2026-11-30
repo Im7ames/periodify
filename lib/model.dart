@@ -134,7 +134,7 @@ class Snapshot {
     rotation: value,
   );
 
-  Snapshot withHomework(List<Map<String, String>> items, DateTime time) =>
+  Snapshot withHomework(List<Map<String, String>> items, DateTime? time) =>
       Snapshot(
         lessons: lessons,
         scrapedAt: scrapedAt,
@@ -144,6 +144,23 @@ class Snapshot {
         homeworkAt: time,
         rotation: rotation,
       );
+
+  Snapshot refreshHomework(List<Map<String, String>> items, DateTime time) {
+    final saved = {for (final item in homework) homeworkKey(item): item};
+    for (final item in items) {
+      final key = homeworkKey(item);
+      saved[key] = {...?saved[key], ...item};
+    }
+    return withHomework(saved.values.toList(), time);
+  }
+
+  Snapshot completeHomework(int index, bool completed) => withHomework([
+    for (final (position, item) in homework.indexed)
+      if (position == index)
+        {...item, 'completed': completed ? 'true' : 'false'}
+      else
+        item,
+  ], homeworkAt);
 
   String encode() => jsonEncode({
     'schema': 1,
@@ -229,30 +246,142 @@ List<Map<String, String>> parseHomework(String source) {
       'Open Homework and wait for the table to load.',
     );
   }
+  final headers = [
+    for (final header in table.querySelectorAll('thead tr:last-child th'))
+      header.text.toLowerCase().replaceAll(RegExp(r'[^a-z]'), ''),
+  ];
+  int column(List<String> names, [int fallback = -1]) {
+    final index = headers.indexWhere(names.contains);
+    return index < 0 ? fallback : index;
+  }
+
+  final dueColumn = column([
+    'duedate',
+    'datedue',
+    'due',
+    'deadline',
+    'submissiondate',
+  ], 0);
+  final setColumn = column([
+    'dateset',
+    'setdate',
+    'seton',
+    'dateassigned',
+    'assignedon',
+    'assigneddate',
+    'dateissued',
+  ]);
+  final titleColumn = column([
+    'title',
+    'homeworktitle',
+    'assignmenttitle',
+    'task',
+  ], 2);
+  final subjectColumn = column(['subject'], 4);
+  final teacherColumn = column([
+    'teacher',
+    'teachername',
+    'setby',
+    'assignedby',
+  ], 5);
+  final statusColumn = column(['status', 'submissionstatus'], 6);
   final results = <Map<String, String>>[];
   for (final row in table.querySelectorAll('tbody tr')) {
     final cells = row.querySelectorAll('td');
     if (cells.length == 1 && cells.first.classes.contains('dataTables_empty')) {
       continue;
     }
-    if (cells.length != 10) {
+    if (cells.length != 10 &&
+        (headers.length != cells.length ||
+            [
+              dueColumn,
+              titleColumn,
+              subjectColumn,
+              teacherColumn,
+            ].any((i) => i >= cells.length))) {
       throw const FormatException(
         'Homework layout changed. Your saved data is unchanged.',
       );
     }
-    final date = cells[0].text.trim();
-    if (!RegExp(r'^\d{2}/\d{2}/\d{4}$').hasMatch(date)) {
+    String value(int index) =>
+        index >= 0 && index < cells.length ? cells[index].text.trim() : '';
+    final date = value(dueColumn);
+    if (homeworkDate(date) == null) {
       throw const FormatException('Unrecognised homework due date.');
     }
+    final set = value(setColumn);
     results.add({
       'due': date,
-      'title': cells[2].text.trim(),
-      'subject': cells[4].text.trim(),
-      'teacher': cells[5].text.trim(),
-      'status': cells[6].text.trim(),
+      'title': value(titleColumn),
+      'subject': value(subjectColumn),
+      'teacher': value(teacherColumn),
+      'status': value(statusColumn),
+      if (homeworkDate(set) != null) 'set': set,
     });
   }
   return results;
+}
+
+String homeworkKey(Map<String, String> item) => jsonEncode([
+  for (final field in ['title', 'subject', 'teacher', 'due'])
+    (item[field] ?? '').trim().toLowerCase(),
+]);
+
+({Snapshot snapshot, bool homeworkOnly}) importPortalCapture(
+  Map<String, dynamic> capture,
+  Snapshot? previous,
+  int repeatWeeks, {
+  DateTime? timestamp,
+}) {
+  if (capture['format'] != 'periodify-bromcom' ||
+      capture['version'] != 1 ||
+      capture['html'] is! String) {
+    throw const FormatException('Invalid Bromcom capture.');
+  }
+  final now = timestamp ?? DateTime.now();
+  final source = capture['html'] as String;
+  switch (capture['section']) {
+    case 'homework':
+      final current =
+          previous ??
+          Snapshot(lessons: [], week: dayKey(weekStart(now)), scrapedAt: now);
+      return (
+        snapshot: current.refreshHomework(parseHomework(source), now),
+        homeworkOnly: true,
+      );
+    case 'timetable':
+      final week = parseTimetable(source, scrapedAt: now);
+      final rotation = repeatWeeks == 0
+          ? null
+          : ScheduleRotation(
+              repeatWeeks,
+              previous?.rotation?.start ??
+                  (previous != null && previous.lessons.isNotEmpty
+                      ? previous.teachingWeek
+                      : week.teachingWeek),
+            );
+      return (
+        snapshot: mergeTimetableWeeks(previous, [week], rotation),
+        homeworkOnly: false,
+      );
+    default:
+      throw const FormatException('Unknown Bromcom capture section.');
+  }
+}
+
+DateTime? homeworkDate(String value) {
+  final date = RegExp(r'^(\d{1,2})/(\d{1,2})/(\d{4})(?:\s.*)?$')
+      .firstMatch(value);
+  if (date == null) return DateTime.tryParse(value);
+  final result = DateTime(
+    int.parse(date[3]!),
+    int.parse(date[2]!),
+    int.parse(date[1]!),
+  );
+  return result.day == int.parse(date[1]!) &&
+          result.month == int.parse(date[2]!)
+      ? result
+      : null;
 }
 
 /// Parses the rendered, authenticated page, never login credentials or scripts.

@@ -1,4 +1,8 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:intl/intl.dart';
 
@@ -6,20 +10,75 @@ import 'model.dart';
 import 'windows_title_bar.dart';
 
 class PortalPage extends StatefulWidget {
-  const PortalPage({super.key, this.previous, this.repeatWeeks = 0});
+  const PortalPage({
+    super.key,
+    this.previous,
+    this.repeatWeeks = 0,
+    this.homeworkOnly = false,
+  });
   final Snapshot? previous;
   final int repeatWeeks;
+  final bool homeworkOnly;
   @override
   State<PortalPage> createState() => _PortalPageState();
 }
 
 class _PortalPageState extends State<PortalPage> {
+  static const linuxPortal = MethodChannel('com.im7ames.periodify/linuxPortal');
+  bool get linux => defaultTargetPlatform == TargetPlatform.linux;
   InAppWebViewController? controller;
   bool busy = false;
+  bool finished = false;
   bool homeworkOpen = false;
   String? error;
   double progress = 0;
   final captured = <Snapshot>[];
+
+  @override
+  void initState() {
+    super.initState();
+    homeworkOpen = widget.homeworkOnly;
+    if (linux) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(openLinux());
+      });
+    }
+  }
+
+  Future<void> openLinux() async {
+    try {
+      while (mounted &&
+          !finished &&
+          ModalRoute.of(context)?.isCurrent == true) {
+        final result = await linuxPortal.invokeMapMethod<String, String>(
+          'capture',
+          {
+            'instruction': error ?? instructions,
+            'initialSection': widget.homeworkOnly ? 'Homework' : '',
+            'script': await _extract,
+          },
+        );
+        if (!mounted) return;
+        if (result == null) {
+          Navigator.pop(context);
+          return;
+        }
+        await scrape(linuxCapture: result);
+      }
+    } on Exception {
+      if (mounted) {
+        setState(
+          () => error = 'Could not open the Bromcom browser. Try again.',
+        );
+      }
+    } finally {
+      try {
+        await linuxPortal.invokeMethod<void>('close');
+      } on Exception {
+        // The native host may already have closed the browser.
+      }
+    }
+  }
 
   DateTime? get nextWeek => captured.isEmpty
       ? null
@@ -27,8 +86,8 @@ class _PortalPageState extends State<PortalPage> {
             .add(Duration(days: captured.length * 7));
 
   String get instructions {
-    if (homeworkOpen) {
-      return 'Open the Homework table, then press Scrape homework.';
+    if (widget.homeworkOnly || homeworkOpen) {
+      return 'Sign in with Microsoft, open Homework, then press Scrape.';
     }
     if (widget.repeatWeeks <= 1) {
       return 'Sign in with Microsoft. Open My Timetable, choose a week, then press Scrape.';
@@ -41,73 +100,54 @@ class _PortalPageState extends State<PortalPage> {
     return '${ScheduleRotation.label(captured.length - 1)} captured. Select the week starting ${DateFormat('d MMM y').format(next)} in Bromcom, then scrape $week.';
   }
 
-  Future<void> scrape() async {
-    if (busy || controller == null) return;
+  Future<void> scrape({Map<String, String>? linuxCapture}) async {
+    if (busy || (linuxCapture == null && controller == null)) return;
     setState(() {
       busy = true;
       error = null;
     });
     try {
-      final url = await controller!.getUrl();
-      if (url?.scheme != 'https' ||
-          url?.host != 'www.bromcomvle.com' ||
-          !['/timetable', '/homework'].contains(url?.path.toLowerCase())) {
+      final url = linuxCapture == null
+          ? await controller!.getUrl()
+          : Uri.tryParse(linuxCapture['url'] ?? '');
+      if (url == null ||
+          url.scheme != 'https' ||
+          url.host != 'www.bromcomvle.com' ||
+          (url.hasPort && url.port != 443) ||
+          !['/timetable', '/homework'].contains(url.path.toLowerCase())) {
         throw const FormatException(
-          'Sign in with Microsoft, open My Timetable, and select your week first.',
+          'Sign in with Microsoft and open the timetable or homework table first.',
         );
       }
-      if (url?.path.toLowerCase() == '/homework') {
+      if (url.path.toLowerCase() == '/homework') {
         if (captured.isNotEmpty) {
           throw const FormatException(
             'Finish the timetable rotation before scraping homework.',
           );
         }
-        final previous = widget.previous;
-        if (previous == null) {
-          throw const FormatException(
-            'Scrape a timetable first, then return to import homework.',
-          );
-        }
-        final source = await controller!.evaluateJavascript(
-          source: "document.querySelector('#HomeworkTable')?.outerHTML || ''",
-        );
+        final source = linuxCapture == null
+            ? await controller!.evaluateJavascript(source: await _extract)
+            : linuxCapture['source'];
         final homework = parseHomework(source as String? ?? '');
+        final now = DateTime.now();
+        final previous =
+            widget.previous ??
+            Snapshot(lessons: [], week: dayKey(weekStart(now)), scrapedAt: now);
         if (mounted) {
-          Navigator.pop(
-            context,
-            previous.withHomework(homework, DateTime.now()),
-          );
+          finished = true;
+          Navigator.pop(context, previous.refreshHomework(homework, now));
         }
         return;
       }
       // This is the only extraction call. No page-load or scheduled scraping.
-      final source = await controller!.evaluateJavascript(
-        source: r'''(() => {
-        const table = document.querySelector('table#Timetable');
-        const select = document.querySelector('#WeekStartDate');
-        if (!table || !select || document.querySelector('#loading')?.offsetParent) return '';
-        const copy = select.cloneNode(true);
-        [...copy.options].forEach(o => {o.removeAttribute('selected'); if(o.value === select.value) o.setAttribute('selected', 'selected');});
-        const schedule = table.cloneNode(true);
-        const copiedCells = schedule.querySelectorAll('tbody td');
-        const accent = color => {
-          const match = /^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([.\d]+))?\)$/.exec(color);
-          if (!match || (match[4] && Number(match[4]) < 0.2)) return null;
-          const channels = match.slice(1, 4).map(Number);
-          if (Math.max(...channels) - Math.min(...channels) < 18) return null;
-          return '#' + channels.map(n => n.toString(16).padStart(2, '0')).join('');
-        };
-        table.querySelectorAll('tbody td').forEach((cell, index) => {
-          const subject = cell.querySelector('.sp-text');
-          if (!subject) return;
-          const nodes = [cell, ...cell.querySelectorAll('*')];
-          const backgrounds = nodes.map(el => accent(getComputedStyle(el).backgroundColor));
-          const color = backgrounds.find(Boolean) || accent(getComputedStyle(subject).color);
-          if (color) copiedCells[index].dataset.periodifyColor = color;
-        });
-        return schedule.outerHTML + copy.outerHTML;
-      })()''',
-      );
+      if (widget.homeworkOnly) {
+        throw const FormatException(
+          'Open Homework in Bromcom, then press Scrape.',
+        );
+      }
+      final source = linuxCapture == null
+          ? await controller!.evaluateJavascript(source: await _extract)
+          : linuxCapture['source'];
       final result = parseTimetable(source as String? ?? '');
       final next = nextWeek;
       if (next != null && result.week != dayKey(next)) {
@@ -122,10 +162,9 @@ class _PortalPageState extends State<PortalPage> {
       final rotation = widget.repeatWeeks == 0
           ? null
           : ScheduleRotation(widget.repeatWeeks, captured.first.teachingWeek);
-      Navigator.pop(
-        context,
-        mergeTimetableWeeks(widget.previous, captured, rotation),
-      );
+      final merged = mergeTimetableWeeks(widget.previous, captured, rotation);
+      finished = true;
+      Navigator.pop(context, merged);
     } catch (e) {
       if (mounted) {
         setState(
@@ -137,8 +176,21 @@ class _PortalPageState extends State<PortalPage> {
     }
   }
 
+  Future<String> get _extract async =>
+      '(${await rootBundle.loadString('browser_extension/capture.js')})()';
+
   @override
   Widget build(BuildContext context) {
+    if (linux) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Bromcom')),
+        body: Center(
+          child: error == null
+              ? const CircularProgressIndicator()
+              : TextButton(onPressed: openLinux, child: Text(error!)),
+        ),
+      );
+    }
     final actions = <Widget>[
       PopupMenuButton<String>(
         tooltip: 'Portal section',
@@ -148,6 +200,7 @@ class _PortalPageState extends State<PortalPage> {
           ),
         ),
         itemBuilder: (_) => const [
+          PopupMenuItem(value: '', child: Text('Sign in')),
           PopupMenuItem(value: 'Timetable', child: Text('Timetable')),
           PopupMenuItem(value: 'Homework', child: Text('Homework')),
         ],
@@ -179,7 +232,11 @@ class _PortalPageState extends State<PortalPage> {
             Expanded(
               child: InAppWebView(
                 initialUrlRequest: URLRequest(
-                  url: WebUri('https://www.bromcomvle.com/'),
+                  url: WebUri(
+                    widget.homeworkOnly
+                        ? 'https://www.bromcomvle.com/Homework'
+                        : 'https://www.bromcomvle.com/',
+                  ),
                 ),
                 initialSettings: InAppWebViewSettings(
                   javaScriptEnabled: true,
@@ -195,7 +252,17 @@ class _PortalPageState extends State<PortalPage> {
                   final isHomework =
                       url?.host == 'www.bromcomvle.com' &&
                       url?.path.toLowerCase() == '/homework';
-                  setState(() => homeworkOpen = isHomework);
+                  setState(() {
+                    homeworkOpen = isHomework;
+                    progress = 1;
+                  });
+                },
+                onReceivedError: (_, request, _) {
+                  if (!mounted || request.isForMainFrame != true) return;
+                  setState(() {
+                    progress = 1;
+                    error = 'Could not load Bromcom. Open Sign in from the section menu to try again.';
+                  });
                 },
                 shouldOverrideUrlLoading: (_, action) async =>
                     action.request.url?.scheme == 'https'
@@ -208,7 +275,7 @@ class _PortalPageState extends State<PortalPage> {
               child: SizedBox(
                 width: double.infinity,
                 child: FilledButton.icon(
-                  onPressed: busy ? null : scrape,
+                  onPressed: busy ? null : () => scrape(),
                   icon: const Icon(Icons.download_rounded),
                   label: Text(
                     busy

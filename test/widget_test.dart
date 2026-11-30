@@ -8,6 +8,54 @@ import 'package:periodify/windows_title_bar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  testWidgets('Linux homework import shows metadata and saves completion', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    const channel = MethodChannel('com.im7ames.periodify/linuxPortal');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    final methods = <String>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      methods.add(call.method);
+      if (call.method == 'close') return null;
+      expect(call.method, 'capture');
+      expect(call.arguments['initialSection'], 'Homework');
+      return {
+        'url': 'https://www.bromcomvle.com/Homework',
+        'source': '''
+          <table id="HomeworkTable">
+            <thead><tr><th>Due Date</th><th>Date Set</th><th>Title</th>
+              <th>Subject</th><th>Teacher</th><th>Status</th></tr></thead>
+            <tbody><tr><td>11/12/2026</td><td>04/12/2026</td><td>Practice the exercise</td>
+              <td>Music</td><td>Ms Example</td><td>Not Due</td></tr></tbody>
+          </table>''',
+      };
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    await tester.pumpWidget(const PeriodifyApp());
+    await tester.pumpAndSettle();
+    expect(methods, isEmpty);
+    await tester.tap(find.text('Homework'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Scrape homework'));
+    await tester.pumpAndSettle();
+    expect(methods, ['capture', 'close']);
+    expect(find.text('Ms Example'), findsOneWidget);
+    expect(find.text('Music'), findsOneWidget);
+    expect(find.text('Due 11 Dec 2026'), findsOneWidget);
+    expect(find.text('Set 4 Dec 2026'), findsOneWidget);
+    await tester.tap(find.byType(Checkbox));
+    await tester.pumpAndSettle();
+    final prefs = await SharedPreferences.getInstance();
+    expect(
+      Snapshot.decode(prefs.getString('snapshot')!)
+          .homework
+          .single['completed'],
+      'true',
+    );
+    expect(tester.takeException(), isNull);
+  }, variant: const TargetPlatformVariant({TargetPlatform.linux}));
+
   testWidgets('Today returns to the current date from another week', (
     tester,
   ) async {

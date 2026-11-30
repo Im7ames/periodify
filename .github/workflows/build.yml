@@ -35,6 +35,8 @@ jobs:
       - run: flutter analyze
       - run: flutter test
       - run: flutter build web --release
+      - name: Package the browser extension with the web app
+        run: cd browser_extension && zip -q ../build/web/extension/periodify-extension.zip manifest.json popup.html popup.css popup.js capture.js
       - name: Record build provenance
         env:
           RELEASE_VERSION: ${{ inputs.release_version }}
@@ -144,7 +146,7 @@ jobs:
           cache: true
       - name: Install Linux build dependencies
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libsecret-1-dev
+        run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libsecret-1-dev libwebkit2gtk-4.1-dev
       - run: flutter pub get
       - name: Compile Windows app
         if: runner.os == 'Windows'

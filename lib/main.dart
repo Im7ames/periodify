@@ -7,8 +7,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'account.dart';
+import 'homework.dart';
 import 'model.dart';
 import 'period_editor.dart';
 import 'periods.dart';
@@ -27,6 +29,7 @@ const _destinations = [
   (label: 'Timetable', icon: Icons.calendar_view_day_outlined),
   (label: 'Watch', icon: Icons.watch_outlined),
   (label: 'Settings', icon: Icons.tune),
+  (label: 'Homework', icon: Icons.assignment_outlined),
 ];
 
 enum _SettingsPage { appearance, timetable, data, account, updates }
@@ -146,6 +149,7 @@ class _HomeState extends State<Home> {
       !kIsWeb &&
       {
         TargetPlatform.android,
+        TargetPlatform.linux,
         TargetPlatform.windows,
         TargetPlatform.macOS,
       }.contains(defaultTargetPlatform);
@@ -311,11 +315,15 @@ class _HomeState extends State<Home> {
     if (mounted) setState(() => loading = false);
   }
 
-  Future<void> save(Snapshot result) async {
+  Future<void> save(
+    Snapshot result, {
+    bool homeworkOnly = false,
+    bool announce = true,
+  }) async {
     setState(() => busy = true);
     try {
       final p = await SharedPreferences.getInstance();
-      if (result.rotation == null && repeatWeeks > 0) {
+      if (!homeworkOnly && result.rotation == null && repeatWeeks > 0) {
         result = result.withRotation(
           ScheduleRotation(repeatWeeks, result.teachingWeek),
         );
@@ -326,10 +334,12 @@ class _HomeState extends State<Home> {
       if (!mounted) return;
       setState(() {
         snapshot = result;
-        repeatWeeks = result.rotation?.weeks ?? 0;
-        selected = result.teachingWeek;
+        if (!homeworkOnly) {
+          repeatWeeks = result.rotation?.weeks ?? 0;
+          selected = result.teachingWeek;
+        }
       });
-      notice('Saved on this device. Available offline.');
+      if (announce) notice('Saved on this device. Available offline.');
       if (android) await syncWatch();
     } catch (_) {
       if (mounted) notice('Could not save this snapshot.');
@@ -341,15 +351,46 @@ class _HomeState extends State<Home> {
     }
   }
 
-  Future<void> connect() async {
-    if (syncing) return;
+  Future<void> connect({bool homeworkOnly = false}) async {
+    if (busy || syncing) return;
+    if (kIsWeb) {
+      final section = homeworkOnly ? 'Homework' : 'Timetable';
+      final openImport = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: Text('Scrape ${section.toLowerCase()} on the web'),
+          content: const SingleChildScrollView(
+            child: Text(
+              'Install the Periodify extension in Chrome or Edge once. Open the Bromcom table, click Scrape in the extension, then import the downloaded capture here. For a rotating timetable, capture and import each week in order.',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => launchUrl(Uri.base.resolve('extension/')),
+              child: const Text('Extension setup'),
+            ),
+            TextButton(
+              onPressed: () =>
+                  launchUrl(Uri.https('www.bromcomvle.com', '/$section')),
+              child: const Text('Open Bromcom'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialog, true),
+              child: const Text('Import capture'),
+            ),
+          ],
+        ),
+      );
+      if (openImport == true && mounted) await importData();
+      return;
+    }
     if (!nativePortal) {
       await showDialog<void>(
         context: context,
         builder: (c) => AlertDialog(
           title: const Text('Bring your timetable with you'),
           content: const Text(
-            'Web and Linux use exported snapshots. Scrape on Android, Windows or macOS, export the snapshot, then import it here. Browser security prevents this website from reading your Bromcom session.',
+            'Scrape in the Periodify app on Android or desktop, then import a snapshot here. Browser security keeps your Bromcom session separate from this website.',
           ),
           actions: [
             TextButton(
@@ -361,18 +402,33 @@ class _HomeState extends State<Home> {
       );
       return;
     }
-    final result = await Navigator.push<Snapshot>(
-      context,
-      MaterialPageRoute(
-        builder: (_) =>
-            PortalPage(previous: snapshot, repeatWeeks: repeatWeeks),
-      ),
-    );
-    if (result != null && mounted) await save(result);
+    final previous = snapshot;
+    setState(() => busy = true);
+    Snapshot? result;
+    try {
+      result = await Navigator.push<Snapshot>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => PortalPage(
+            previous: previous,
+            repeatWeeks: homeworkOnly ? 0 : repeatWeeks,
+            homeworkOnly: homeworkOnly,
+          ),
+        ),
+      );
+    } finally {
+      if (mounted && result == null) setState(() => busy = false);
+    }
+    if (result != null && mounted) {
+      await save(
+        result,
+        homeworkOnly: homeworkOnly || result.homeworkAt != previous?.homeworkAt,
+      );
+    }
   }
 
   Future<void> importData() async {
-    if (syncing) return;
+    if (busy || syncing) return;
     try {
       final f = await openFile(
         acceptedTypeGroups: [
@@ -381,8 +437,18 @@ class _HomeState extends State<Home> {
       );
       if (f == null) return;
       if (await f.length() > 2000000) throw const FormatException();
-      final data = Snapshot.decode(await f.readAsString());
-      if (data.lessons.isEmpty) throw const FormatException();
+      final raw = await f.readAsString();
+      if (!mounted || busy || syncing) return;
+      final payload = jsonDecode(raw);
+      if (payload is Map<String, dynamic> &&
+          payload['format'] == 'periodify-bromcom') {
+        final imported = importPortalCapture(payload, snapshot, repeatWeeks);
+        await save(imported.snapshot, homeworkOnly: imported.homeworkOnly);
+        return;
+      }
+      final data = Snapshot.decode(raw);
+      if (data.lessons.isEmpty && data.homeworkAt == null)
+        throw const FormatException();
       if (mounted) await save(data);
     } catch (_) {
       if (mounted) {
@@ -414,12 +480,16 @@ class _HomeState extends State<Home> {
     }
   }
 
-  String androidSchedulePayload(Snapshot current) {
+  String androidSchedulePayload(
+    Snapshot current, {
+    bool includeHomework = false,
+  }) {
     final linked = {
       for (final label in scrapedPeriodLabels) label: ?periodFor(label),
     };
     return jsonEncode({
       'schema': 1,
+      if (includeHomework) 'homework': current.homework,
       'scrapedAt': current.scrapedAt.toUtc().toIso8601String(),
       if (current.rotation case final rotation?) 'rotation': rotation.toJson(),
       'bells': {
@@ -460,7 +530,10 @@ class _HomeState extends State<Home> {
     final current = snapshot;
     if (!android || current == null) return;
     try {
-      await watch.invokeMethod<void>('sync', androidSchedulePayload(current));
+      await watch.invokeMethod<void>(
+        'sync',
+        androidSchedulePayload(current, includeHomework: true),
+      );
       if (mounted) setState(() => watchStatus = 'Queued for your paired watch');
     } catch (_) {
       if (mounted) {
@@ -910,6 +983,7 @@ class _HomeState extends State<Home> {
   void selectPage(int index) => setState(() {
     page = index;
     settingsPage = null;
+    if (scroll.hasClients) scroll.jumpTo(0);
   });
 
   void goToToday() => setState(() {
@@ -1083,11 +1157,12 @@ class _HomeState extends State<Home> {
                               updateCard(showCheck: false),
                               const SizedBox(height: 16),
                             ],
-                            ...(page == 0
-                                ? timetable()
-                                : page == 1
-                                ? watchPage()
-                                : settings()),
+                            ...switch (page) {
+                              0 => timetable(),
+                              1 => watchPage(),
+                              2 => settings(),
+                              _ => homeworkPage(),
+                            },
                           ],
                         ),
                       ),
@@ -1159,7 +1234,7 @@ class _HomeState extends State<Home> {
         ],
       ),
       const SizedBox(height: 24),
-      if (snapshot == null)
+      if (snapshot == null || snapshot!.lessons.isEmpty)
         panel(
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1178,7 +1253,7 @@ class _HomeState extends State<Home> {
               Text(
                 nativePortal
                     ? 'Sign in to Bromcom with Microsoft and scrape the week you want to save, or import a snapshot.'
-                    : 'Import a snapshot exported from Periodify on Android, Windows, or macOS.',
+                    : 'Capture a Bromcom timetable with the browser extension or import a saved snapshot.',
                 style: const TextStyle(fontSize: 16, height: 1.6),
               ),
             ],
@@ -1291,45 +1366,30 @@ class _HomeState extends State<Home> {
           periodFor: periodFor,
         ),
       ],
-      if (snapshot?.homeworkAt != null) ...[
-        const SizedBox(height: 24),
-        const Text(
-          'Homework',
-          style: TextStyle(fontSize: 24, fontWeight: FontWeight.w600),
-        ),
-        const SizedBox(height: 12),
-        ...snapshot!.homework.map(
-          (h) => Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: panel(
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    h['title'] ?? '',
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    [
-                      h['subject'],
-                      h['due'],
-                      h['status'],
-                    ].whereType<String>().join(' · '),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
       const SizedBox(height: 32),
       const Text('Independent of Bromcom.', style: TextStyle(fontSize: 13)),
     ];
   }
+
+  List<Widget> homeworkPage() => [
+    HomeworkList(
+      snapshot: snapshot,
+      onScrape: (nativePortal || kIsWeb) && !busy && !syncing
+          ? () => connect(homeworkOnly: true)
+          : null,
+      onCompleted: busy || syncing
+          ? null
+          : (index, value) async {
+              final current = snapshot;
+              if (current == null) return;
+              await save(
+                current.completeHomework(index, value),
+                homeworkOnly: true,
+                announce: false,
+              );
+            },
+    ),
+  ];
 
   List<Widget> watchPage() => [
     ...heading(

@@ -38,7 +38,7 @@ class WatchScheduleTest {
         fun at(time: String) = slots.firstOrNull {
             val instant = Instant.parse("2026-10-26T${time}:00Z")
             it.start <= instant && instant < it.end
-        }?.pair?.text ?: "—"
+        }?.pair?.let { "${it.currentCode}›${it.nextCode}" } ?: "—"
         assertEquals("—›MAT", at("08:39"))
         assertEquals("MAT›SCI", at("08:40"))
         assertEquals("—›SCI", at("09:20"))
@@ -58,13 +58,15 @@ class WatchScheduleTest {
         assertEquals(Instant.parse("2027-03-29T07:40:00Z"), slots[1].start)
         assertEquals("HIS›—", lessonSlots(
             schedule.lessonsOn(summerMonday.plusWeeks(1)), summerMonday.plusWeeks(1), ZoneOffset.UTC,
-        )[1].pair.text)
+        )[1].pair.let { "${it.currentCode}›${it.nextCode}" })
     }
 
     @Test fun compactCodesHandlePunctuationAndShortNames() {
-        assertEquals("CST›PE", LessonPair("C.S.T.", "PE").text)
-        assertEquals("ÉCO›HIS", LessonPair("Économie", "History").text)
-        assertEquals("—", LessonPair(null, null).text)
+        assertEquals("CST", LessonPair("C.S.T.", "PE").currentCode)
+        assertEquals("PE", LessonPair("C.S.T.", "PE").nextCode)
+        assertEquals("ÉCO", LessonPair("Économie", "History").currentCode)
+        assertEquals("HIS", LessonPair("Économie", "History").nextCode)
+        assertEquals("—", LessonPair(null, null).currentCode)
     }
 
     @Test fun listHighlightsOnlyTheLessonInProgress() {

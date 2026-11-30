@@ -20,6 +20,28 @@ internal class WatchSchedule(raw: String) {
     private val rotation = data.optJSONObject("rotation")
     val savedDate: String get() = data.getString("scrapedAt").take(10)
 
+    fun homework(): List<WatchHomework> {
+        val items = data.optJSONArray("homework") ?: return emptyList()
+        return (0 until items.length()).mapNotNull { i ->
+            val item = items.optJSONObject(i) ?: return@mapNotNull null
+            WatchHomework(
+                item.optString("title").ifBlank { "Untitled homework" },
+                item.optString("subject"),
+                item.optString("teacher"),
+                item.optString("set"),
+                item.optString("due"),
+                item.optString("status"),
+                item.optString("completed") == "true",
+            )
+        }.sortedBy { item ->
+            runCatching {
+                LocalDate.parse(item.due.substringBefore(' '), homeworkDateFormat)
+            }.getOrElse {
+                runCatching { LocalDate.parse(item.due.take(10)) }.getOrDefault(LocalDate.MAX)
+            }
+        }
+    }
+
     fun lessonsOn(day: LocalDate): List<WatchLesson> {
         val source = sourceDay(day).toString()
         return (0 until lessons.length()).mapNotNull { index ->
@@ -56,7 +78,21 @@ internal class WatchSchedule(raw: String) {
         val index = Math.floorMod(ChronoUnit.WEEKS.between(anchor, start), weeks.toLong())
         return anchor.plusWeeks(index).plusDays((day.dayOfWeek.value - 1).toLong())
     }
+
+    private companion object {
+        val homeworkDateFormat = java.time.format.DateTimeFormatter.ofPattern("d/M/uuuu")
+    }
 }
+
+internal data class WatchHomework(
+    val title: String,
+    val subject: String,
+    val teacher: String,
+    val set: String,
+    val due: String,
+    val status: String,
+    val completed: Boolean,
+)
 
 internal data class WatchLesson(
     val subject: String,
@@ -120,8 +156,8 @@ internal fun tileRefreshMillis(lessons: List<WatchLesson>?, now: ZonedDateTime):
 }
 
 internal data class LessonPair(val current: String?, val next: String?) {
-    val text: String
-        get() = if (current == null && next == null) "—" else "${lessonCode(current)}›${lessonCode(next)}"
+    val currentCode: String get() = lessonCode(current)
+    val nextCode: String get() = lessonCode(next)
 
     private fun lessonCode(subject: String?): String {
         val letters = subject.orEmpty().uppercase(Locale.ROOT).codePoints()

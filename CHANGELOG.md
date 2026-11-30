@@ -1,3 +1,11 @@
+# Periodify 0.1.17
+
+- Scrape a Bromcom timetable or homework on Linux using the built-in browser, and enable browser networking in macOS development and profile builds.
+- Open the Homework page to see the subject, teacher, due date and set date from Bromcom. Tick off assignments and keep your checkmarks when you import homework again.
+- Capture timetable and homework pages from Chrome or Edge with the Periodify extension and import them into the web app.
+- Enlarge the current lesson in the full-day Wear OS timetable, with compact rows before and after. Stack the Now and next complication in compatible small-image slots.
+- Browse synced assignments in the watch’s Homework tab. When the watch-face complication has no current or next lesson, see the unfinished homework count and tap it to open Homework.
+
 # Periodify 0.1.16
 
 - Browse every lesson in today’s Wear OS timetable tile with previous and next controls. Each page keeps lesson times, room names, and Bromcom colours.

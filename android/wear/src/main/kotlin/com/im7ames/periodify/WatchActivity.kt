@@ -5,9 +5,11 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.content.SharedPreferences
+import android.content.Intent
 import android.graphics.Color
 import android.view.InputDevice
 import android.view.MotionEvent
+import android.view.View
 import android.view.ViewConfiguration
 import android.widget.Button
 import android.widget.ScrollView
@@ -17,6 +19,9 @@ import java.time.format.DateTimeFormatter
 import java.util.concurrent.Executors
 
 class WatchActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeListener {
+    companion object {
+        const val OPEN_HOMEWORK = "com.im7ames.periodify.OPEN_HOMEWORK"
+    }
     private val preferences by lazy { WatchSnapshot.preferences(this) }
     private val handler = Handler(Looper.getMainLooper())
     private val updates = Executors.newSingleThreadExecutor()
@@ -28,6 +33,9 @@ class WatchActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeList
     private var rotaryRemainder = 0f
     private val rotaryScrollFactor by lazy { ViewConfiguration.get(this).scaledVerticalScrollFactor }
     private var lastContent: TimetableContent? = null
+    private var homeworkTab = false
+    private var selectedHomework: WatchHomework? = null
+    private var lastHomework: List<WatchHomework>? = null
 
     private data class TimetableContent(
         val dateLabel: String,
@@ -41,6 +49,7 @@ class WatchActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeList
     private val tick = object : Runnable { override fun run() { render(); handler.postDelayed(this, 30000) } }
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
+        homeworkTab = intent.getBooleanExtra(OPEN_HOMEWORK, false)
         timetable = WatchTimetableView(this)
         scroll = ScrollView(this).apply {
             id = R.id.watch_timetable_scroll
@@ -72,6 +81,11 @@ class WatchActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeList
     override fun onPause() { handler.removeCallbacks(tick); preferences.unregisterOnSharedPreferenceChangeListener(this); super.onPause() }
     override fun onDestroy() { updates.shutdownNow(); super.onDestroy() }
     override fun onSharedPreferenceChanged(p: SharedPreferences?, key: String?) { runOnUiThread { render() } }
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.hasExtra(OPEN_HOMEWORK)) selectTab(intent.getBooleanExtra(OPEN_HOMEWORK, false))
+    }
 
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
         if (event.actionMasked != MotionEvent.ACTION_SCROLL ||
@@ -115,9 +129,41 @@ class WatchActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeList
         val now = LocalDateTime.now()
         val raw = WatchSnapshot.read(this)
         val update = availableUpdate
+        val schedule = runCatching { WatchSchedule(raw) }.getOrNull()
+        if (homeworkTab) {
+            val items = schedule?.homework().orEmpty()
+            if (items == lastHomework) return
+            lastHomework = items
+            timetable.removeAllViews()
+            val item = selectedHomework?.let { selected ->
+                items.firstOrNull {
+                    it.title == selected.title && it.subject == selected.subject &&
+                        it.teacher == selected.teacher && it.due == selected.due
+                }
+            }
+            selectedHomework = item
+            if (item != null) {
+                timetable.addHomeworkDetails(item) {
+                    selectedHomework = null
+                    lastHomework = null
+                    render()
+                    scroll.scrollTo(0, 0)
+                }
+            } else {
+                timetable.addTabs(true, ::selectTab)
+                timetable.addHeader("Homework")
+                if (items.isEmpty()) timetable.addMessage("Scrape homework on your phone to see it here.")
+                for (task in items) timetable.addHomework(task) {
+                    selectedHomework = task
+                    lastHomework = null
+                    render()
+                    scroll.scrollTo(0, 0)
+                }
+            }
+            return
+        }
         val saved = runCatching {
-            val schedule = WatchSchedule(raw)
-            schedule.savedDate to schedule.lessonsOn(now.toLocalDate())
+            schedule?.let { it.savedDate to it.lessonsOn(now.toLocalDate()) }
         }.getOrNull()
         val rows = saved?.second.orEmpty().map { it to it.statusAt(now.toLocalTime()) }
         val message = when {
@@ -135,11 +181,29 @@ class WatchActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeList
             installing,
         )
         if (content == lastContent) return
+        val previous = lastContent
         lastContent = content
         timetable.removeAllViews()
+        timetable.addTabs(false, ::selectTab)
         timetable.addHeader(content.dateLabel)
         content.message?.let(timetable::addMessage)
-        for ((lesson, status) in content.rows) timetable.addLesson(lesson, status)
+        val currentIndex = content.rows.indexOfFirst { it.second == LessonStatus.CURRENT }
+        var currentRow: View? = null
+        for ((index, pair) in content.rows.withIndex()) {
+            val (lesson, status) = pair
+            val active = index == currentIndex
+            val row = timetable.addLesson(lesson, status, active)
+            if (active) currentRow = row
+        }
+        if (currentIndex > 1 && (previous == null || previous.rows.isEmpty() || previous.dateLabel != content.dateLabel)) {
+            currentRow?.let { row ->
+                scroll.post {
+                    if (row.parent == timetable) {
+                        scroll.scrollTo(0, row.top - (scroll.height - row.height) / 2)
+                    }
+                }
+            }
+        }
         content.savedDate?.let { timetable.addMessage("Saved $it") }
         if (update != null && content.updateLabel != null) {
             timetable.addMessage(content.updateLabel)
@@ -155,5 +219,15 @@ class WatchActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeList
                 setOnClickListener { WatchSnapshot.save(this@WatchActivity, "") }
             })
         }
+    }
+
+    private fun selectTab(homework: Boolean) {
+        if (homeworkTab == homework && selectedHomework == null) return
+        homeworkTab = homework
+        selectedHomework = null
+        lastHomework = null
+        lastContent = null
+        scroll.scrollTo(0, 0)
+        render()
     }
 }
