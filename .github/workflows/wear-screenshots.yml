@@ -27,12 +27,15 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Capture watch screenshots
         run: |
-          sdkmanager 'emulator' 'system-images;android-34;android-wear;x86_64'
-          echo no | avdmanager create avd --name periodify-round --package 'system-images;android-34;android-wear;x86_64' --device wearos_small_round
+          sdk="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          cli="$sdk/cmdline-tools/latest/bin"
+          export PATH="$sdk/platform-tools:$PATH"
+          "$cli/sdkmanager" 'emulator' 'system-images;android-34;android-wear;x86_64'
+          echo no | "$cli/avdmanager" create avd --name periodify-round --package 'system-images;android-34;android-wear;x86_64' --device wearos_small_round
           config="$HOME/.android/avd/periodify-round.avd/config.ini"
           sed -i -E '/^(hw.lcd.circular|hw.rotaryInput|disk.dataPartition.size) *[=]/d' "$config"
           printf '%s\n' 'hw.lcd.circular=true' 'hw.rotaryInput=yes' 'disk.dataPartition.size=2G' >> "$config"
-          "$ANDROID_HOME/emulator/emulator" -avd periodify-round -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 2048 > emulator.log 2>&1 &
+          "$sdk/emulator/emulator" -avd periodify-round -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 2048 > emulator.log 2>&1 &
           timeout 240 adb wait-for-device
           for attempt in {1..90}; do
             if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi
