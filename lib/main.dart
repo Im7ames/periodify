@@ -447,8 +447,9 @@ class _HomeState extends State<Home> {
         return;
       }
       final data = Snapshot.decode(raw);
-      if (data.lessons.isEmpty && data.homeworkAt == null)
+      if (data.lessons.isEmpty && data.homeworkAt == null) {
         throw const FormatException();
+      }
       if (mounted) await save(data);
     } catch (_) {
       if (mounted) {
