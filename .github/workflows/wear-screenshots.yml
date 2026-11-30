@@ -30,9 +30,12 @@ jobs:
           sdk="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           cli="$sdk/cmdline-tools/latest/bin"
           export PATH="$sdk/platform-tools:$PATH"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/periodify-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           "$cli/sdkmanager" 'emulator' 'system-images;android-34;android-wear;x86_64'
-          echo no | "$cli/avdmanager" create avd --name periodify-round --package 'system-images;android-34;android-wear;x86_64' --device wearos_small_round
-          config="$HOME/.android/avd/periodify-round.avd/config.ini"
+          avd_path="$ANDROID_AVD_HOME/periodify-round.avd"
+          echo no | "$cli/avdmanager" create avd --name periodify-round --path "$avd_path" --package 'system-images;android-34;android-wear;x86_64' --device wearos_small_round
+          config="$avd_path/config.ini"
           sed -i -E '/^(hw.lcd.circular|hw.rotaryInput|disk.dataPartition.size) *[=]/d' "$config"
           printf '%s\n' 'hw.lcd.circular=true' 'hw.rotaryInput=yes' 'disk.dataPartition.size=2G' >> "$config"
           "$sdk/emulator/emulator" -avd periodify-round -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 2048 > emulator.log 2>&1 &
