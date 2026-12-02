@@ -98,27 +98,28 @@ class TimetableTileService : Material3TileService(allowDynamicTheme = false) {
                         val empty = if (lessons == null) R.string.timetable_tile_no_sync else R.string.timetable_tile_empty
                         text(getString(empty).layoutString, maxLines = 2)
                     } else {
-                        Column.Builder().setWidth(expand()).apply {
+                        Column.Builder().setWidth(expand())
+                            .setHorizontalAlignment(HORIZONTAL_ALIGN_CENTER).apply {
                             page.rows.forEachIndexed { index, (lesson, status) ->
                                 if (index > 0) addContent(Spacer.Builder().setHeight(dp(4f)).build())
                                 addContent(lessonRow(lesson, status))
                             }
+                            if (paged) {
+                                addContent(Spacer.Builder().setHeight(dp(6f)).build())
+                                addContent(pageNavigation(dayNumber, page))
+                            }
                         }.build()
                     }
                 },
-                bottomSlot = {
-                    if (paged) {
-                        pageNavigation(dayNumber, page)
-                    } else {
-                        textEdgeButton(
-                            onClick = open,
-                            modifier = LayoutModifier.contentDescription(getString(R.string.timetable_tile_open_description)),
-                            colors = pageButtonColors(),
-                        ) {
-                            text(getString(R.string.timetable_tile_open).layoutString)
-                        }
+                bottomSlot = if (paged) null else ({
+                    textEdgeButton(
+                        onClick = open,
+                        modifier = LayoutModifier.contentDescription(getString(R.string.timetable_tile_open_description)),
+                        colors = pageButtonColors(),
+                    ) {
+                        text(getString(R.string.timetable_tile_open).layoutString)
                     }
-                },
+                }),
             )),
             freshness = tileRefreshMillis(lessons, now).milliseconds,
         )
@@ -128,13 +129,13 @@ class TimetableTileService : Material3TileService(allowDynamicTheme = false) {
         State.Builder().setStateMap(dynamicDataMapOf(dayKey mapTo day, pageKey mapTo index)).build()
 
     private fun MaterialScope.pageNavigation(day: Int, page: TileLessonPage): LayoutElement {
-        val buttons = Row.Builder()
+        return Row.Builder()
+            .setWidth(dp(96f))
+            .setHeight(dp(40f))
             .addContent(pageButton(day, page, -1, "‹", R.string.timetable_tile_previous))
             .addContent(Spacer.Builder().setWidth(dp(8f)).build())
             .addContent(pageButton(day, page, 1, "›", R.string.timetable_tile_next))
             .build()
-        return Box.Builder().setWidth(expand()).setHorizontalAlignment(HORIZONTAL_ALIGN_CENTER)
-            .addContent(buttons).build()
     }
 
     private fun MaterialScope.pageButton(
@@ -146,7 +147,7 @@ class TimetableTileService : Material3TileService(allowDynamicTheme = false) {
     ): LayoutElement {
         val target = page.index + direction
         if (target !in 0 until page.pageCount) {
-            return Spacer.Builder().setWidth(dp(48f)).setHeight(dp(48f)).build()
+            return Spacer.Builder().setWidth(dp(44f)).setHeight(dp(40f)).build()
         }
         return textButton(
             onClick = Clickable.Builder()
@@ -155,8 +156,8 @@ class TimetableTileService : Material3TileService(allowDynamicTheme = false) {
                 .build(),
             labelContent = { text(symbol.layoutString, typography = Typography.TITLE_MEDIUM) },
             modifier = LayoutModifier.contentDescription(getString(description)),
-            width = dp(48f),
-            height = dp(48f),
+            width = dp(44f),
+            height = dp(40f),
             contentPadding = Padding.Builder().build(),
             colors = pageButtonColors(),
         )

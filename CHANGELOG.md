@@ -1,3 +1,7 @@
+# Periodify 0.1.19
+
+- Keep the previous and next controls visible on small round Wear OS timetable tiles so you can browse the full day.
+
 # Periodify 0.1.18
 
 - Redesign the Android timetable widgets with Material You colours on Android 12 and later. The agenda shows today’s lessons, with the current lesson highlighted, and scrolls to show the full day. The compact widget shows the current or next lesson and its room.
