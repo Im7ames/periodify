@@ -1,4 +1,4 @@
-name: Verify Wear OS screenshots
+name: Capture Periodify emulator screenshots
 on:
   push:
     branches: [codex/wear-screenshot-check]
@@ -8,6 +8,10 @@ jobs:
   screenshots:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [wear, phone]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -19,25 +23,39 @@ jobs:
           flutter-version: '3.47.2'
           cache: true
       - run: flutter pub get
-      - run: cd android && ./gradlew :wear:testDebugUnitTest :wear:assembleDebug
+      - if: matrix.device == 'wear'
+        run: cd android && ./gradlew :wear:testDebugUnitTest :wear:assembleDebug
+      - if: matrix.device == 'phone'
+        run: flutter build apk --debug
       - name: Enable emulator acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Capture watch screenshots
+      - name: Capture screenshots
+        env:
+          DEVICE: ${{ matrix.device }}
         run: |
           sdk="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           cli="$sdk/cmdline-tools/latest/bin"
           export PATH="$sdk/platform-tools:$PATH"
           export ANDROID_AVD_HOME="$RUNNER_TEMP/periodify-avd"
           mkdir -p "$ANDROID_AVD_HOME"
-          "$cli/sdkmanager" 'emulator' 'system-images;android-34;android-wear;x86_64'
+          if [ "$DEVICE" = wear ]; then
+            package='system-images;android-34;android-wear;x86_64'
+            profile=wearos_small_round
+          else
+            package='system-images;android-35;google_apis;x86_64'
+            profile=pixel_6
+          fi
+          "$cli/sdkmanager" 'emulator' "$package"
           avd_path="$ANDROID_AVD_HOME/periodify-round.avd"
-          echo no | "$cli/avdmanager" create avd --name periodify-round --path "$avd_path" --package 'system-images;android-34;android-wear;x86_64' --device wearos_small_round
+          echo no | "$cli/avdmanager" create avd --name periodify-round --path "$avd_path" --package "$package" --device "$profile"
           config="$avd_path/config.ini"
-          sed -i -E '/^(hw.lcd.circular|hw.rotaryInput|disk.dataPartition.size) *[=]/d' "$config"
-          printf '%s\n' 'hw.lcd.circular=true' 'hw.rotaryInput=yes' 'disk.dataPartition.size=2G' >> "$config"
+          if [ "$DEVICE" = wear ]; then
+            sed -i -E '/^(hw.lcd.circular|hw.rotaryInput|disk.dataPartition.size) *[=]/d' "$config"
+            printf '%s\n' 'hw.lcd.circular=true' 'hw.rotaryInput=yes' 'disk.dataPartition.size=2G' >> "$config"
+          fi
           "$sdk/emulator/emulator" -avd periodify-round -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 2048 > emulator.log 2>&1 &
           timeout 240 adb wait-for-device
           for attempt in {1..90}; do
@@ -45,12 +63,39 @@ jobs:
             sleep 3
           done
           test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
-          python3 scripts/qa-wear-screenshots.py
+          if [ "$DEVICE" = wear ]; then
+            python3 scripts/qa-wear-screenshots.py
+          else
+            adb install -r build/app/outputs/flutter-apk/app-debug.apk
+            adb shell cmd appwidget grantbind --package com.im7ames.periodify --user 0
+            adb shell input keyevent KEYCODE_WAKEUP
+            adb shell wm dismiss-keyguard
+            mkdir -p screenshots
+            for mode in light dark; do
+              if [ "$mode" = light ]; then adb shell cmd uimode night no; else adb shell cmd uimode night yes; fi
+              adb shell am force-stop com.im7ames.periodify
+              adb shell am start -W -n com.im7ames.periodify/.WidgetPreviewActivity
+              for attempt in {1..12}; do
+                sleep 3
+                adb shell uiautomator dump /sdcard/widgets.xml || true
+                adb exec-out cat /sdcard/widgets.xml > screenshots/android-ui.xml || true
+                if grep -q 'Maths' screenshots/android-ui.xml; then break; fi
+              done
+              adb exec-out screencap -p > "screenshots/android-widgets-$mode.png"
+              grep -q 'Maths' screenshots/android-ui.xml
+              grep -q 'Lab 2' screenshots/android-ui.xml
+            done
+          fi
+      - name: Record emulator diagnostics
+        if: always()
+        run: |
+          adb logcat -d > emulator-android.log || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: wear-os-screenshots
+          name: periodify-${{ matrix.device }}-screenshots
           path: |
             screenshots/
             emulator.log
+            emulator-android.log
           if-no-files-found: warn
