@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_today">Today’s timetable</string>
+    <string name="widget_agenda">Today</string>
     <string name="widget_next">Next lesson</string>
     <string name="widget_in_progress">In progress</string>
     <string name="widget_today_lessons">Today’s lessons</string>
@@ -10,4 +11,6 @@
     <string name="widget_day_complete">Lessons finished for today</string>
     <string name="widget_no_lessons_today">No lessons today</string>
     <string name="widget_more_lessons">+%1$d more</string>
+    <string name="widget_following_lesson">Then · %1$s</string>
+    <string name="widget_lesson_now">Now · %1$s</string>
 </resources>

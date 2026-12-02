@@ -1,8 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="widget_surface">#E1F1E8</color>
+    <color name="widget_surface">#F1F6F2</color>
     <color name="widget_on_surface">#19241D</color>
     <color name="widget_accent">#24553D</color>
     <color name="widget_muted">#465C4E</color>
+    <color name="widget_date">#DDF0E4</color>
+    <color name="widget_on_date">#213B2B</color>
+    <color name="widget_focus">#CBE8D7</color>
+    <color name="widget_on_focus">#173B29</color>
+    <color name="widget_lesson">#E3EEE8</color>
+    <color name="widget_lesson_alternate">#E8EEDE</color>
+    <color name="widget_lesson_current">#BDDCCB</color>
     <dimen name="widget_corner_radius">24dp</dimen>
+    <dimen name="widget_inner_radius">14dp</dimen>
 </resources>
