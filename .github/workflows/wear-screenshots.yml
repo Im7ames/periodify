@@ -39,6 +39,7 @@ jobs:
           sdk="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           cli="$sdk/cmdline-tools/latest/bin"
           export PATH="$sdk/platform-tools:$PATH"
+          trap 'adb logcat -d > emulator-android.log || true' EXIT
           export ANDROID_AVD_HOME="$RUNNER_TEMP/periodify-avd"
           mkdir -p "$ANDROID_AVD_HOME"
           if [ "$DEVICE" = wear ]; then
@@ -67,7 +68,7 @@ jobs:
             python3 scripts/qa-wear-screenshots.py
           else
             adb install -r build/app/outputs/flutter-apk/app-debug.apk
-            adb shell cmd appwidget grantbind --package com.im7ames.periodify --user 0
+            adb shell appwidget grantbind --package com.im7ames.periodify --user 0
             adb shell input keyevent KEYCODE_WAKEUP
             adb shell wm dismiss-keyguard
             mkdir -p screenshots
@@ -86,10 +87,6 @@ jobs:
               grep -q 'Lab 2' screenshots/android-ui.xml
             done
           fi
-      - name: Record emulator diagnostics
-        if: always()
-        run: |
-          adb logcat -d > emulator-android.log || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:

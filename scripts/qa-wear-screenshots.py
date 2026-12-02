@@ -99,20 +99,6 @@ for name, flag in [("wear-complication-lessons", "false"), ("wear-complication-h
     time.sleep(1)
     shot(name)
 
-def relative_input(kind, *fraction):
-    raw = shell("wm", "size").decode()
-    width, height = map(int, re.findall(r"(\d+)x(\d+)", raw)[-1])
-    values = [str(round(value * [width, height][i % 2])) for i, value in enumerate(fraction)]
-    if kind == "swipe":
-        values.append("650" if values[:2] == values[2:] else "360")
-    shell("input", kind, *values)
-    time.sleep(1)
-
-def open_carousel():
-    shell("input", "keyevent", "KEYCODE_HOME")
-    time.sleep(1)
-    relative_input("swipe", .82, .50, .19, .50)
-
 def page_nodes():
     return list(ui().iter("node"))
 
@@ -124,45 +110,25 @@ def tap_node(node):
     shell("input", "tap", str((x1+x2)//2), str((y1+y2)//2))
     time.sleep(1)
 
-def scan_carousel():
-    for _ in range(8):
-        nodes = page_nodes()
-        if any(re.match(r"Today, page \d+ of \d+", n.get("content-desc", ""))
-               or re.match(r"Today · \d+/\d+", n.get("text", "")) for n in nodes):
-            return nodes
-        relative_input("swipe", .82, .50, .19, .50)
-    return None
-
-open_carousel()
-nodes = scan_carousel()
-if nodes is None:
-    open_carousel()
-    relative_input("swipe", .50, .12, .50, .12)
-    relative_input("tap", .50, .89)
+def wait_for_page(index):
     for _ in range(12):
         nodes = page_nodes()
-        target = next((n for n in nodes if any(re.search(r"Today.s timetable", n.get(k, ""))
-                      for k in ("text", "content-desc"))), None)
-        if target is not None:
-            tap_node(target)
-            break
-        relative_input("swipe", .50, .82, .50, .25)
-    shell("input", "keyevent", "KEYCODE_BACK")
-    open_carousel()
-    nodes = scan_carousel()
-if nodes is None:
+        if any(re.fullmatch(fr"Today, page {index} of \d+", n.get("content-desc", ""))
+               or re.fullmatch(fr"Today · {index}/\d+", n.get("text", "")) for n in nodes):
+            return nodes
+        time.sleep(1)
     ET.ElementTree(ui()).write(OUT / "wear-tile-failed-ui.xml")
-    raise AssertionError("Could not locate the timetable in the Wear OS carousel")
-while previous := find(nodes, "Previous lessons"):
-    tap_node(previous)
-    nodes = page_nodes()
+    raise AssertionError(f"Could not render timetable tile page {index}")
+
+shell("am", "start", "-W", "-n", f"{APP}/.TilePreviewActivity")
+nodes = wait_for_page(1)
 seen = set()
 for index in range(1, 9):
+    nodes = wait_for_page(index)
     seen.update(n.get("text") for n in nodes)
     shot(f"wear-tile-page-{index}")
     following = find(nodes, "Next lessons")
     if following is None:
         break
     tap_node(following)
-    nodes = page_nodes()
 assert {row["subject"] for row in lessons} <= seen, seen

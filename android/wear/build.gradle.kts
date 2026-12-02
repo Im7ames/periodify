@@ -33,6 +33,7 @@ dependencies {
     implementation("androidx.core:core:1.17.0")
     implementation("androidx.wear.watchface:watchface-complications-data-source-ktx:1.2.1")
     implementation("androidx.wear.tiles:tiles:1.6.2")
+    debugImplementation("androidx.wear.tiles:tiles-renderer:1.6.2")
     implementation("androidx.wear.protolayout:protolayout-material3:1.4.2")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20250517")
