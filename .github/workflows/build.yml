@@ -5,6 +5,11 @@ on:
       - 'README.md'
       - 'brand/**'
       - 'website/**'
+      - '.github/workflows/**'
+      - 'CHANGELOG.md'
+      - 'LICENSE'
+      - 'cloudflare.config.ts'
+      - '.gitignore'
   pull_request:
     paths-ignore:
       - 'README.md'
