@@ -1,1 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Periodify</title>
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F1F1F1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1B1B1B" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/png;base64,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">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#F1F1F1;--ink:#323232;--ink2:#333333;--muted:#4D4D4D;--card:#FFFFFF;--line:#DCDCDC;--tint:#E1E1E1;--tint-ink:#1A1A1A;--row:#EFEFEF;--accent:#323232;--on-accent:#FFFFFF;--band:#323232;--band-ink:#F1F1F1;--band-muted:#D4D4D4;--dcard:#3D3D3D;--dline:#505050;--shadow:0 20px 50px rgba(0,0,0,0.10)}
+@media(prefers-color-scheme:dark){:root{--bg:#1B1B1B;--ink:#F1F1F1;--ink2:#D6D6D6;--muted:#C2C2C2;--card:#262626;--line:#3A3A3A;--tint:#2E2E2E;--tint-ink:#F1F1F1;--row:#303030;--accent:#F1F1F1;--on-accent:#1B1B1B;--band:#111111;--band-ink:#F1F1F1;--band-muted:#C8C8C8;--dcard:#1D1D1D;--dline:#363636;--shadow:0 20px 50px rgba(0,0,0,0.5)}}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg)}
+img{max-width:100%}
+.navl{display:flex;gap:28px}
+.navl a{text-decoration:none}
+.page{overflow-x:hidden}
 
+a{color:var(--ink)}a:hover{color:var(--tint-ink)}
+.page{font-family:'Inter',system-ui,sans-serif;color:var(--ink);background:var(--bg);line-height:1.55}
+.h{font-family:'Space Grotesk','Inter',sans-serif;letter-spacing:-0.02em;margin:0}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px;box-sizing:border-box}
+.hero{display:grid;grid-template-columns:1.1fr 0.9fr;gap:56px;align-items:center}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.g2{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px}
+.dcard{background:var(--dcard);border:1px solid var(--dline);border-radius:16px;padding:28px}
+.kick{font-size:12px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--ink)}
+.chip{display:inline-block;padding:6px 14px;border-radius:999px;background:var(--tint);color:var(--tint-ink);font-size:14px;font-weight:500}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 24px;border-radius:12px;font-weight:600;text-decoration:none;font-size:16px}
+.p{margin:0;color:var(--muted)}
+@media(max-width:900px){.hero{grid-template-columns:1fr;gap:40px}.g3{grid-template-columns:1fr 1fr}}
+.menu-btn{display:none;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);cursor:pointer}
+.menu-btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.menu-btn .i-close{display:none}
+.menu-btn[aria-expanded="true"] .i-open{display:none}
+.menu-btn[aria-expanded="true"] .i-close{display:block}
+@media(max-width:700px){.menu-btn{display:inline-flex}.navl{display:none;width:100%;flex-direction:column;gap:0}.navl.open{display:flex}.navl a{padding:14px 4px;border-top:1px solid var(--line);font-size:17px}}
+@media(max-width:600px){.g3,.g2{grid-template-columns:1fr}.card,.dcard{padding:22px}.btn{width:100%;justify-content:center;box-sizing:border-box}.chip{font-size:13px;padding:5px 12px}}
+</style>
+</head>
+<body>
+<div class="page">
+
+<div class="wrap" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 24px;padding-top:20px;padding-bottom:20px">
+<div style="display:flex;align-items:center;gap:12px">
+<img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAAACXBIWXMAAA7EAAAOxAGVKw4bAAARj0lEQVR4nO1daYxUxRZuk4fL+6M/nn8emvcDkH3fBFEQlQcCgrtMkEACGAEZIe6AoETQkMeOoEhGQAUHBRRUEB+LrA8kDD4hKLIvD4Hp7m9Yh61evkpVe6eZpXvm1q2auX2Tk+6e6b5Vt85Xp06dOksk4tgF4HYAdQC0AdAVQG8AQwGMATAFwHwAuQCWAVgF4EcAPwHYCWAfgAMAoiVQIQBRBhWW8vsDqo2dqs0fVR+WqT7NU30crfrcWz1DG/VMt0fCfgG4EUBjAI8CGA5gqhrAXwCcS4FBlZ3OqWddpp59mBoLjsmNkap2KeQPAPAxgDwAlxxggqt0CcAOADkA+gOoHalsF4C/AugB4CMA/3NgUCs7HY/H47MBPALgloirF4C7VUcLHBi0qkq8PgDQKuLKBeBBABsdGJyw0QYA3QHcYIvxTQCsd2Agwk7rADQKWoufAOCKAw+fIcgxuAxgPIBqppn/DwDbMgMPV4G3BcCdpphfH8BhBx4yQyh1DI7TpuA38xsqS1hm8FEpxiCfE9ZPsX/UgYcqleLxuKQg24oH1F456QiAOyrK/GoANjvwMMUyIRaLiWg0Kl8LCgrk3/VnE23GVHt8r9vTfzPZbgVoa4XMy0rbd47xHGy+Xrx4UVy7dk1cunRJ5Ofny/9fvXpVftYA8RNshYWF4sqVK/L96dOnJQguX74s2+TruXPn5P8cA8K48jK/qUtbPT3Tzp49K5nA1x07dogPP/xQvPDCC+Lpp58WWVlZ4s033xTr1q0T58+flwDRM7a8FFVtksFbtmwRI0aMkG09+eSTok+fPrLtCRMmiBUrVohDhw7J7xEoDgHhStpKIa1LytLkxGznQJKZZPzBgwfF3LlzxbPPPiuaN28u7rrrLlG7dm1Rv359Ua9ePfm5QYMG4rnnnhN5eXmJGVue9To/P1+2e+LECQmsxo0by/uzHbZXt25d+ZnE9x06dBAvv/yy2LBhgwTBhQsXKgxAn2htugDo5gLj+Z4zigO5detWMWrUKNG+ffvEgDdt2lS0bNlStGjRIkH8TGAQFPz86aefynukC4JoNCp/9/PPP4sePXqImjVrimbNmhVpK5k0QBo1aiSys7PFrl27KgRAn6lTOgDYYFPMnzlzRq6rHLRvvvlGDBgwQDRp0kQOLgdZM50MKYn4Hf2bqVOnSr0gVZEcjUYl49avXy/uueceCTber7T2SAQe+6UlU+vWrcUnn3wi29bAtgiAdaky/25bjOe6TcYfP35czJ8/XzzxxBNy8OvUqZOYfRzcshjhZQipVq1actkgU8sSyfn5+fJ7a9eulUxv2LBhSswvDYBjx46VCiKVRssgaFEmANSRbiAd0uu71q5//fVXMXHiRPHQQw8l1lo9q9JlgBcEZARfqTRyTS9JEkSV2N+0aZNo1aqVZH5F2+bva9SoIV577TUJAsuS4P1UnDkCO88n0znrN2/eLN544w3Rpk0bOVv1wKcz28uajQTUiy++mNDQi2N+YWGh2L17t7jvvvukIlkR5ie3TxC8/fbbaS1FBigG4ObSANAzyA4tXrxY9O/fPyEq+aqVOD8GPlkKtG3bVvz+++8SdN5ZGIvF5FaP2n7Pnj1TXvPTIYKJz8iliMucxd1B19IAMMd0B7QJlUygVl+9evUi2rufg54MAmrnP/zwQ5FZGFf94U6De3pKIL+Zr9vnroXPun379hIlUQD0QWl7/0B8+PTs43r71ltvyS2biUFPZgD37suWLSuiDEajUTkjZ86caYz53qWACm3v3r0TpmQL+sDR0rx3A+sIH5yDQEnAbR4HxuTgawAsX748AYBoNCqlwcaNG+USwRlqUgppEDiwFNQsDgADg+4IRSBF7969e0W7du3kHt8UA5IBwO1eQUGBtOlz3eeOwy+lr6x+UMnlTufYsWPS5mFBCvQrDgD02w8cjWQED3QogjkzTEmBZACcOnVKvo4fP9646C9OCrDNWbNm2ZICHxUHgJ02AED0cxYcPnxYPPDAA1JRMyEFvADQdvpNmzZJqRMU47194Tbz4YcfFn/88YcNKbA9mfk32YzY0aZXHriYkgJeJZDKJ9vt06eP1D2CEP3JxDbZ9pdffpmShdJnKiziJ6Di0oQtoi5Apnz//ffG1mI967766ivBi4dEtdWBUdDM9wJg4MCBUhpZ0AMaegHwqE0AaLvA/v37pRXOhDKoJQAPl2j06dy5c8LaVxwFAQLuOnhgROsjQRCwXeARLwCG2waAft+rVy9pifObCQQA78tDngULFkjTbOvWrSXYKAk06aNmPUuD2BLm5OTYUAazvQCYZhMAJKKfg0B7PQfFBAC4/eKa+9RTT8nZX7duXWke5tn9pEmTxPTp08Xo0aMlCAkME0BMXgYIuueff77UQypDk26SFwDLXQAAlaF3333XyNqsxe3gwYPlvcncQYMGid9++03qH2xb+/dRK+cOoV+/fkaVRIKSQLv//vulOxlPCwPUBZZ6AbDLFQBwb2xKOeM9eczL+w8dOlSuu9pv0EtkAi2E1EvGjBljHASURqtXrw76pDDPC4CzrgCAHjSmAKAPhDp27CjtDufPn094EycTgUBLIZlCsJgyVWs9gMsPrwD1gALN/L/ZZr4XAF988YUxAHgHm9bH/BKY7wUBxTLFM8W0CSOV7tOwYcNsnBDeRgDUdQkAX3/9tREA6ONYLgF01kx125Wfny/1Ai5NJoxUenv6+OOPJ6ROgHpATQKgrUsAoKnWBAB4PxqZqOGnY3qNx+NSChw4cMCIjUIrgjwMs6AItrLuAp4MAAZYmACAPoDhNk+7iSONvlEXGD58uLEdCl/p+h7wdrAzAdDHJQCsXLnSGADo289IonSVrag6q8jNzTVmo+BOgFbKgM8FsgiA7DAAQO/9Fy1alLbVLaYik+hVTCD57TiiFUHugKicBgiAIRGVgbPKA6A4jyCkeWTNo9suXbrI2eo3AGianjFjRtBbwVERla0yAwCUDQLuHBiT6LeJWOsn7733XtBnAhMjKr9taACQ7BSKNPrHffpLL73ke//0EkAH2XQV1ArSxwTAojABoDxLADw+C++8847v9gANgJEjRwZtDl4YUUmLMwBAajuByZMn++5DqE8FX3nllaCtgUsjKt15BgAoGwCm4gd4LwLg1VdfDRoAKyKuZPt0fQmIRqNyizZ79mxpTzCxBDBSKuAlYG3ElcSPlUUCzJgxw4gE4D3pCxGwIWgLAfBf28yvDACIGVYCaQfg8hKwHSCPANhrm/mVBQCFhYXSi8hvBxGtBH7++edBWwL3RFRCwQwAUHYcI4+Gu3fvLoHkN0B5ImjBK+ggAXAyAwBYOwvQuQvor7hnz57rchcYphMRV3IAu7wERJUCyIhev9d/7a3ctWtXGa8YcJjYKQIgbpv5rgMgrs4BmM3E1PpPb2ULEUL5EVdq/LgKgJgS/8wXyD5p5w2/t4C0MAa8AyDFnPAIdhkAUSX+uUc3EUaunUGSU9cERIi4UqzRRQDEA/IHtBQYQjpDAFywzXxXARBVs99UEgnv+h90aJiic5EU6+mGDgDRaDSx9dNrv98xATp1HLOiWsoUciGiKk5lAIA/x0CLYYaR9+3b10homN7/MzkmM6RaCA8nFRIAVzMAQLF5i6ZNm2YsY4kW/zQtWxL/pMsRF2a/S0vA6dOnJfO/++47GQrmN+O9AKBkWbJkiY0UMZquZQCAP8W+Zj7zBurkEaYSVtH6Rw9jpqe1lCouAYDQLwExVd6FFzOIMGlERTOFp2L8mTJliu28wZdDpQTS4MLgUx7rcrZHPeVo+Ld58+bJ71L0m8wHQOWPsYBMXG1h73+dEhiqbeCqVavkTCfTr169KrVvJm/W5/y6toCptV/PftoWLK79RbaBoTEEUaxz4HnuzviAOXPmyOJS/H8QKeO05e/ee+8V+/btsz37E4agUJiCNVG8cymgNKhVq5ac9TqNu0nme2c/t5eW1/4ipuBQHAZp0iKe1DKF4lN+Edsh6Lp16yZOnjxpU/O/7jAoFMfBOksYU8QFkRa+WRKxPSao+Pbbb11Y+4scB4fCIUSLf4aHsxpZUOnhm3lE/+uvvx507F9KDiGhcQljVO+aNWvkLCRDWgQAAK/oZzk8ni84IPqLuISFyimU2j8vnQSypeEqJdqDiJXR6PDhiOgv4hR6JGyGIF7btm0zdsyr2yMRZJ999pkrWn+xbuGhCwyh1Y+zcdq0acaqhbD/vDdzEOv6wbbHuKTAkNCFhnkVsV4qO7lfINDVQhlAqgtF6tJ0tse4pNCwUAaH8izg4sWLYufOnTJ5pB8mYN1nzvxx48ZJSeMw8xPBoaEND4+qpA8LFy6ssNePLjTNNhjk6fjMLxIeHuoEETFP1G954v51hRF6DrVv3146klDh430dZ34iQUSoU8TEFZN4MMPCEQQBl4RUGU+DEokZxXnA45CVL+UUMaFPEhWLxaRtnq+s3sFY/eQaQvrcgKTLzFB5fOaZZ+Ss53rPwM5KxPxEkqhQpYkryScwpkBAicDydWQu+6FLy1DEk6gr0JljyJAh0qLI3+pdhaNbvTLTxE1xoCPWAQDVB10kgnl7GQz62GOPiaysLCkZqNmz7BxL3XIHoesPVrJZ76V/ZVLFouigUAJoxZDeQgzZ1iVkqNwRPBT1/I4uL+MAI8tLIwmAoQ50xAkJAA9pf0Fd5l0zvJJo96nSIAKgtwMdcQ4AUFQJ9vIVoV4EQFcHOuIsAFC16Z8EQBsHOpIBAKyMe0sCoI5t5mcAAFvjXsO5snGZJQBBjvttunbgmQwAEDaCt3LoL7Y7lJEACHrM85wsHp1ZAhDUmC9xrnx8BgCwVj5+eAYACBtlewHwqO0OZSQAgh7zR7wAaJQBAMJGDbwAuNF2noCMBECQ430RQLUEABQI8jIAQFjopyLMVwDIyQAAoaB4PD67OAAMcAEA9K8zeRrI0LDMaSD6FgeA2i4AgAwyVT2c3ruLFy/OAACocR0AFAiO2wZAbm6uMQDQoXPBggWuBmqKgOhIpKSLa4NtAOTk5BgBgE7SwMRQFgozCIdoZokAoHHANgAYTWsKAPT35/1DDoDOpQHgFh4T2uiYzs3PCtr0vzcBAN6XPv+OpWkRARKzwdxUIgAUCD6w0TkyhK7XAwcONKYDMMCDeQEdyM8nLNH0UpmvANAq6I6RGYzKYfq0nj17ymgcv7N26AwhzNVDaaPdvREual4mABQIAg0Z12XZdu/eLQMz/a7MlVygYdeuXUEXaBQO0JqUmK8A0CXIzuk4/aVLl0oxbSp7l94Ksp0QGoMeTAcANwBYFyQAqJgxj56pCh1eRXDEiBFhUwT/nTLzPSCoH0QqeV2ajWXTOnToYKxIg14GmCyyY8eO4ujRo67l7DNF5GHDtAGgQDDedAdZn4fX1KlTpfZPHUCnWDNBlAJcBpghjBfbd4BJJmlsuZivAPAXAJtMdY4imHt/Zu+k4sccO5QAnKWmiPdnO2xvzZo1iXQuDjDKBP3nunP/coDgThPJJLXmz1i9Tp06yaQLrKDJZcA0sR2216lTJ9l+FbULHAJQvULMT9IH8v3uJPfizKuzf/9+uSYfPnw4MDpy5Ihsl+1XQZvAaQB1fWG+BwT1FKp87SxnH4kKWdB0TrXtAMP8pGP08fSV+R4Q3AFgs58d1vH3Ngn2meYXbQDwdyPM94CgmtodOFFtLEMQihdjqbQbZX4SEBhWvjLDANgG4Zpy7/N9AkI7V5JNhow2AOgeceUC0ALA+6xD48DgVOXz/Okpn+rZuADcrPIO0a/gqAODVtnpCIBZ6oCudGcOFy8ANQH0A/ARgO22I5Acp0IGbSjfzL4leu9W5kvtIhoq/8NsAJOZtBjATlvuaAiWoKKwlqpnz1Zj0aDCZtuqcAG4VUkNeiZ1BpAFYDCAUYxpj8fjcwHkMsGBSnW/mrNG0T5Fp9V6mUypAAwl/Jb31PfX7bFt9oF9YZ8+Zh/ZV9XnXuoZ+Cx8plttj2/y9X9BBsj0rNNTMwAAAABJRU5ErkJggg==" alt="Periodify logo" width="40" height="40" style="width:40px;height:40px;border-radius:10px;display:block">
+<span class="h" style="font-size:22px;font-weight:700">Periodify</span>
+</div>
+<button type="button" class="menu-btn" id="menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav">
+<svg class="i-open" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+<svg class="i-close" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+</button>
+<nav class="navl" id="site-nav" style="font-size:15px;font-weight:500">
+<a href="#features" style="text-decoration:none;color:var(--ink)">Features</a>
+<a href="#watch" style="text-decoration:none;color:var(--ink)">Wear OS</a>
+<a href="#how" style="text-decoration:none;color:var(--ink)">How it works</a>
+<a href="#privacy" style="text-decoration:none;color:var(--ink)">Privacy</a>
+</nav>
+</div>
+
+<section class="wrap hero" style="padding-top:48px;padding-bottom:clamp(56px,9vw,88px)">
+<div>
+<div class="kick">An independent Bromcom timetable companion</div>
+<h1 class="h big" style="font-size:clamp(38px,9vw,60px);line-height:1.05;font-weight:700;margin-top:16px">Your timetable, on every screen you own.</h1>
+<p class="p" style="font-size:19px;margin-top:20px;max-width:520px">Periodify saves your Bromcom timetable and homework whenever you press Scrape, then shows them in the app, on your home screen and on your wrist.</p>
+<div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:32px">
+<a class="btn" href="#features" style="background:var(--accent);color:var(--on-accent)">See what it does</a>
+<a class="btn" href="#how" style="background:var(--tint);color:var(--tint-ink)">How it works</a>
+</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:32px">
+<span class="chip">Android</span><span class="chip">Windows</span><span class="chip">macOS</span><span class="chip">Linux</span><span class="chip">Web</span><span class="chip">Wear OS</span>
+</div>
+</div>
+<div class="card" style="padding:24px;box-shadow:0 20px 50px var(--shadow)" aria-hidden="true">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px"><span class="h" style="font-size:20px;font-weight:700">Today</span><span class="chip" style="font-size:13px">Today</span></div>
+<div style="display:flex;justify-content:space-between;padding:12px 16px;border-radius:12px;background:var(--row);color:var(--muted);font-size:15px;margin-bottom:10px"><span>Earlier lesson</span><span>Room</span></div>
+<div style="display:flex;justify-content:space-between;padding:22px 16px;border-radius:14px;background:var(--accent);color:var(--on-accent);font-size:20px;font-weight:600;margin-bottom:10px"><span>Current lesson</span><span>Room</span></div>
+<div style="display:flex;justify-content:space-between;padding:12px 16px;border-radius:12px;background:var(--row);color:var(--muted);font-size:15px;margin-bottom:10px"><span>Next lesson</span><span>Room</span></div>
+<div style="display:flex;justify-content:space-between;padding:12px 16px;border-radius:12px;background:var(--row);color:var(--muted);font-size:15px"><span>Afternoon tutorial · P7</span><span>Room</span></div>
+</div>
+</section>
+
+<section id="features" class="wrap" style="padding-bottom:clamp(56px,9vw,88px)">
+<div class="kick">Features</div>
+<h2 class="h" style="font-size:clamp(28px,6.5vw,40px);font-weight:700;margin-top:12px;max-width:640px">Everything your school day needs, saved in one place.</h2>
+<div class="g3" style="margin-top:40px">
+<div class="card"><h3 class="h" style="font-size:22px">Repeating timetables</h3><p class="p" style="margin-top:10px">Set how many weeks your timetable repeats, then capture Week A, Week B and later weeks in a single session.</p></div>
+<div class="card"><h3 class="h" style="font-size:22px">Homework tracker</h3><p class="p" style="margin-top:10px">See assignments in one table, open any title for details and tick it off to mark it complete. Set dates appear when Bromcom provides them.</p></div>
+<div class="card"><h3 class="h" style="font-size:22px">Named periods</h3><p class="p" style="margin-top:10px">Give periods your own names and start and end times, or link a name to a Bromcom label, such as Afternoon tutorial linked to P7.</p></div>
+<div class="card"><h3 class="h" style="font-size:22px">Android widgets</h3><p class="p" style="margin-top:10px">Add Today’s timetable or Next lesson to your home screen. Resize them, and tap to open today’s timetable in the app.</p></div>
+<div class="card"><h3 class="h" style="font-size:22px">Your layout</h3><p class="p" style="margin-top:10px">Preview timetable layouts in Settings and choose the one you like for each device. One tap on Today jumps back to the current date.</p></div>
+<div class="card"><h3 class="h" style="font-size:22px">Homework your way</h3><p class="p" style="margin-top:10px">Show homework details in a modal or a full page. After signing in once, Auto scrape refreshes the table without opening the in-app browser.</p></div>
+</div>
+</section>
+
+<section id="watch" style="background:var(--band);color:var(--band-ink);padding:clamp(56px,9vw,88px) 0">
+<div class="wrap">
+<div class="kick" style="color:var(--band-muted)">Wear OS</div>
+<h2 class="h" style="font-size:clamp(28px,6.5vw,40px);font-weight:700;margin-top:12px;max-width:640px;color:var(--band-ink)">Your next lesson, one glance away.</h2>
+<p style="margin:16px 0 0;color:var(--band-muted);max-width:600px;font-size:18px">A native watch companion shares the saved timetable from your phone. Saving a snapshot queues it to the watch, or press Sync saved timetable.</p>
+<div class="g3" style="margin-top:40px">
+<div class="dcard"><h3 class="h" style="font-size:22px;color:var(--band-ink)">Watch app</h3><p style="margin:10px 0 0;color:var(--band-muted)">Swipe or turn the crown to browse the day. The current lesson is larger, earlier and later lessons are compact, and room names sit on the right. A Homework tab shows synced details.</p></div>
+<div class="dcard"><h3 class="h" style="font-size:22px;color:var(--band-ink)">Today’s timetable tile</h3><p style="margin:10px 0 0;color:var(--band-muted)">Add it from the tile picker. Use the arrows to browse all of today’s lessons, times and rooms, then tap Open to jump into the app.</p></div>
+<div class="dcard"><h3 class="h" style="font-size:22px;color:var(--band-ink)">Now and next</h3><p style="margin:10px 0 0;color:var(--band-muted)">Add this complication to your watch face. It shows the current lesson above the next one, and your unfinished homework count when no lessons remain.</p></div>
+</div>
+</div>
+</section>
+
+<section id="how" class="wrap" style="padding:clamp(56px,9vw,88px) 24px">
+<div class="kick">How it works</div>
+<h2 class="h" style="font-size:clamp(28px,6.5vw,40px);font-weight:700;margin-top:12px">Up and running in four steps.</h2>
+<div class="g2" style="margin-top:40px">
+<div class="card"><div class="h" style="font-size:36px;color:var(--ink);font-weight:700">1</div><h3 class="h" style="font-size:22px;margin-top:8px">Sign in</h3><p class="p" style="margin-top:10px">Press Scrape and sign in through Bromcom’s Microsoft button.</p></div>
+<div class="card"><div class="h" style="font-size:36px;color:var(--ink);font-weight:700">2</div><h3 class="h" style="font-size:22px;margin-top:8px">Scrape your timetable</h3><p class="p" style="margin-top:10px">Open My Timetable, pick a teaching week, wait for it to load, then press Scrape.</p></div>
+<div class="card"><div class="h" style="font-size:36px;color:var(--ink);font-weight:700">3</div><h3 class="h" style="font-size:22px;margin-top:8px">Add your homework</h3><p class="p" style="margin-top:10px">Open Homework and choose Scrape homework to save your assignments.</p></div>
+<div class="card"><div class="h" style="font-size:36px;color:var(--ink);font-weight:700">4</div><h3 class="h" style="font-size:22px;margin-top:8px">Pair your watch</h3><p class="p" style="margin-top:10px">Install the companion on your Wear OS watch and your saved timetable follows you.</p></div>
+</div>
+</section>
+
+<section class="wrap" style="padding-bottom:clamp(56px,9vw,88px)">
+<div class="kick">Everywhere you study</div>
+<h2 class="h" style="font-size:clamp(28px,6.5vw,40px);font-weight:700;margin-top:12px;max-width:680px">One companion across phone, desktop, browser and watch.</h2>
+<div class="g2" style="margin-top:40px">
+<div class="card"><h3 class="h" style="font-size:22px">Android, Windows, macOS and Linux</h3><p class="p" style="margin-top:10px">Sign in and scrape inside the app. Periodify offers an update when a newer release is ready: Windows restarts into it, Linux installs with administrator approval, macOS opens the verified disk image, and Android uses your device’s installer.</p></div>
+<div class="card"><h3 class="h" style="font-size:22px">Web and browser extension</h3><p class="p" style="margin-top:10px">In the web app, open Extension setup to install the Periodify extension in Chrome or Edge. Capture the open Bromcom table, or Auto scrape homework with your existing browser sign-in, then import the download into Periodify.</p></div>
+</div>
+</section>
+
+<section id="privacy" style="background:var(--tint);padding:clamp(56px,9vw,88px) 0">
+<div class="wrap">
+<div class="kick">Privacy</div>
+<h2 class="h" style="font-size:clamp(28px,6.5vw,40px);font-weight:700;margin-top:12px;max-width:680px">You press Scrape. Nothing else does.</h2>
+<p class="p" style="margin-top:16px;max-width:680px;font-size:18px;color:var(--ink2)">Nothing scrapes on startup, on a timer, when you navigate pages, or from the watch. Extraction reads the rendered timetable and homework tables only when you press the button.</p>
+<div class="g3" style="margin-top:40px">
+<div class="card"><h3 class="h" style="font-size:20px">On your device by default</h3><p class="p" style="margin-top:10px">Timetables and homework stay in application preferences on your device. Android backups are disabled.</p></div>
+<div class="card"><h3 class="h" style="font-size:20px">Optional encrypted sync</h3><p class="p" style="margin-top:10px">Turn it on in Settings, then enter your generated sync code on each device. The code stays on your devices, and you can delete the cloud copy from the Account page.</p></div>
+<div class="card"><h3 class="h" style="font-size:20px">Your credentials stay yours</h3><p class="p" style="margin-top:10px">You enter Microsoft credentials on Microsoft’s own page inside the portal browser. JSON exports contain private timetable data, so keep them safe.</p></div>
+</div>
+<p class="p" style="margin-top:28px;font-size:15px;color:var(--ink2)">Good to know: a school’s Conditional Access policy can restrict embedded Microsoft sign-in, so check it on the device you plan to use.</p>
+</div>
+</section>
+
+<footer class="wrap" style="padding:40px 24px;font-size:14px;color:var(--muted)">
+Periodify is an independent companion for Bromcom and is not made by Bromcom.
+</footer>
+
+</div>
+<script>
+(function () {
+  var btn = document.getElementById('menu-btn');
+  var nav = document.getElementById('site-nav');
+  if (!btn || !nav) return;
+  function setOpen(open) {
+    nav.classList.toggle('open', open);
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    btn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+  }
+  btn.addEventListener('click', function () {
+    setOpen(btn.getAttribute('aria-expanded') !== 'true');
+  });
+  nav.addEventListener('click', function (e) {
+    if (e.target.tagName === 'A') setOpen(false);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') setOpen(false);
+  });
+  window.addEventListener('resize', function () {
+    if (window.innerWidth > 700) setOpen(false);
+  });
+})();
+</script>
+</body>
+</html>
