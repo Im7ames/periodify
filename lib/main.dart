@@ -32,7 +32,7 @@ const _destinations = [
   (label: 'Homework', icon: Icons.assignment_outlined),
 ];
 
-enum _SettingsPage { appearance, timetable, data, account, updates }
+enum _SettingsPage { appearance, timetable, homework, data, account, updates }
 
 class PeriodifyApp extends StatefulWidget {
   const PeriodifyApp({super.key, this.autoUpdateChecks = false});
@@ -136,6 +136,8 @@ class _HomeState extends State<Home> {
   DateTime selected = DateUtils.dateOnly(DateTime.now());
   final scroll = ScrollController();
   TimetableLayout timetableLayout = TimetableLayout.cards;
+  bool homeworkDetailsAsPage = false;
+  bool refreshingHomework = false;
   Timer? layoutClock;
   List<SchedulePeriod> periods = [];
   String watchStatus = 'Ready when your watch is';
@@ -290,6 +292,7 @@ class _HomeState extends State<Home> {
       timetableLayout = TimetableLayout.fromName(
         p.getString('timetableLayout'),
       );
+      homeworkDetailsAsPage = p.getBool('homeworkDetailsAsPage') ?? false;
       refreshFocusClock();
       repeatWeeks =
           snapshot?.rotation?.weeks ??
@@ -425,6 +428,56 @@ class _HomeState extends State<Home> {
         homeworkOnly: homeworkOnly || result.homeworkAt != previous?.homeworkAt,
       );
     }
+  }
+
+  Future<void> refreshHomework() async {
+    if (busy || syncing) return;
+    if (kIsWeb) {
+      final import = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: const Text('Auto scrape homework on the web'),
+          scrollable: true,
+          content: const Text(
+            'Open the Periodify extension in Chrome or Edge and press Auto scrape homework. It uses your Bromcom sign-in in that browser. Then import the downloaded capture here.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => launchUrl(Uri.base.resolve('extension/')),
+              child: const Text('Extension setup'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialog, true),
+              child: const Text('Import capture'),
+            ),
+          ],
+        ),
+      );
+      if (import == true && mounted) await importData();
+      return;
+    }
+    setState(() {
+      busy = true;
+      refreshingHomework = true;
+    });
+    Snapshot? updated;
+    try {
+      updated = await autoScrapeHomework(snapshot);
+    } on Exception catch (error) {
+      if (mounted) {
+        notice(
+          error is FormatException ? error.message : 'Could not refresh homework. Open Scrape homework to check your Bromcom sign-in.',
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          refreshingHomework = false;
+          if (updated == null) busy = false;
+        });
+      }
+    }
+    if (mounted && updated != null) await save(updated, homeworkOnly: true);
   }
 
   Future<void> importData() async {
@@ -1378,6 +1431,11 @@ class _HomeState extends State<Home> {
       onScrape: (nativePortal || kIsWeb) && !busy && !syncing
           ? () => connect(homeworkOnly: true)
           : null,
+      onAutoScrape: (nativePortal || kIsWeb) && !busy && !syncing
+          ? refreshHomework
+          : null,
+      detailsAsPage: homeworkDetailsAsPage,
+      refreshing: refreshingHomework,
       onCompleted: busy || syncing
           ? null
           : (index, value) async {
@@ -1443,6 +1501,11 @@ class _HomeState extends State<Home> {
         'Timetable',
         'Schedule rotation and periods',
         Icons.calendar_view_week_outlined,
+      ),
+      _SettingsPage.homework: (
+        'Homework',
+        'Choose how assignments open',
+        Icons.assignment_outlined,
       ),
       _SettingsPage.data: (
         'Data',
@@ -1520,6 +1583,44 @@ class _HomeState extends State<Home> {
           ),
         ],
         _SettingsPage.timetable => timetableSettings(),
+        _SettingsPage.homework => [
+          panel(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Assignment details',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final (label, fullPage) in [
+                      ('Modal', false),
+                      ('Full page', true),
+                    ])
+                      ChoiceChip(
+                        label: Text(label),
+                        selected: homeworkDetailsAsPage == fullPage,
+                        onSelected: (selected) async {
+                          if (!selected) return;
+                          setState(() => homeworkDetailsAsPage = fullPage);
+                          final preferences =
+                              await SharedPreferences.getInstance();
+                          await preferences.setBool(
+                            'homeworkDetailsAsPage',
+                            fullPage,
+                          );
+                        },
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
         _SettingsPage.data => dataSettings(),
         _SettingsPage.account => [accountSettings()],
         _SettingsPage.updates => [updateCard(showCheck: true)],

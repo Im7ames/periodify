@@ -17,6 +17,11 @@ struct PortalWindow {
   FlMethodCall* pending = nullptr;
   GCancellable* cancellation = nullptr;
   gchar* script = nullptr;
+  GtkWidget* background = nullptr;
+  WebKitWebView* background_view = nullptr;
+  FlMethodCall* background_call = nullptr;
+  GCancellable* background_cancel = nullptr;
+  guint background_timeout = 0;
 };
 
 const gchar* string_argument(FlMethodCall* call, const char* key) {
@@ -35,15 +40,105 @@ void complete(FlMethodCall* call, const gchar* uri, const gchar* source) {
   fl_method_call_respond_success(call, value, nullptr);
 }
 
-bool can_extract(const gchar* url) {
+bool can_extract(const gchar* url, bool homework_only = false) {
   if (!url) return false;
   g_autoptr(GUri) uri = g_uri_parse(url, G_URI_FLAGS_NONE, nullptr);
   if (!uri || g_strcmp0(g_uri_get_scheme(uri), "https") != 0 ||
       g_strcmp0(g_uri_get_host(uri), "www.bromcomvle.com") != 0 ||
       (g_uri_get_port(uri) != -1 && g_uri_get_port(uri) != 443)) return false;
   const gchar* path = g_uri_get_path(uri);
-  return path && (g_ascii_strcasecmp(path, "/timetable") == 0 ||
-                  g_ascii_strcasecmp(path, "/homework") == 0);
+  return path && (g_ascii_strcasecmp(path, "/homework") == 0 ||
+                  (!homework_only && g_ascii_strcasecmp(path, "/timetable") == 0));
+}
+
+void finish_background(PortalWindow* portal, const gchar* status,
+                       const gchar* source = nullptr) {
+  g_autoptr(FlMethodCall) call = g_steal_pointer(&portal->background_call);
+  if (!call) return;
+  if (portal->background_timeout) {
+    g_source_remove(portal->background_timeout);
+    portal->background_timeout = 0;
+  }
+  g_object_set_data(G_OBJECT(portal->background_view), "periodify-portal", nullptr);
+  g_cancellable_cancel(portal->background_cancel);
+  g_clear_object(&portal->background_cancel);
+  GtkWidget* window = g_steal_pointer(&portal->background);
+  portal->background_view = nullptr;
+  gtk_widget_destroy(window);
+  g_autoptr(FlValue) result = fl_value_new_map();
+  fl_value_set_string_take(result, "status", fl_value_new_string(status));
+  if (source) fl_value_set_string_take(result, "source", fl_value_new_string(source));
+  fl_method_call_respond_success(call, result, nullptr);
+}
+
+void background_finished(GObject* object, GAsyncResult* result, gpointer) {
+  g_autoptr(JSCValue) value = webkit_web_view_call_async_javascript_function_finish(
+      WEBKIT_WEB_VIEW(object), result, nullptr);
+  auto* portal = static_cast<PortalWindow*>(g_object_get_data(object, "periodify-portal"));
+  if (!portal) return;
+  g_autofree gchar* source =
+      value && jsc_value_is_string(value) ? jsc_value_to_string(value) : nullptr;
+  finish_background(portal, "finished", source);
+}
+
+void background_loaded(WebKitWebView* view, WebKitLoadEvent event, gpointer data) {
+  auto* portal = static_cast<PortalWindow*>(data);
+  if (event != WEBKIT_LOAD_FINISHED || !portal->background_call) return;
+  if (!can_extract(webkit_web_view_get_uri(view), true)) {
+    finish_background(portal, "signIn");
+    return;
+  }
+  webkit_web_view_call_async_javascript_function(
+      view, string_argument(portal->background_call, "script"), -1, nullptr,
+      nullptr, nullptr, portal->background_cancel, background_finished, nullptr);
+}
+
+gboolean background_policy(WebKitWebView*, WebKitPolicyDecision* decision,
+                           WebKitPolicyDecisionType type, gpointer data) {
+  auto* portal = static_cast<PortalWindow*>(data);
+  if (type == WEBKIT_POLICY_DECISION_TYPE_NEW_WINDOW_ACTION) {
+    webkit_policy_decision_ignore(decision);
+    return TRUE;
+  }
+  if (type != WEBKIT_POLICY_DECISION_TYPE_RESPONSE) return FALSE;
+  auto* response = WEBKIT_RESPONSE_POLICY_DECISION(decision);
+  if (!webkit_response_policy_decision_is_main_frame_main_resource(response)) return FALSE;
+  auto* message = webkit_response_policy_decision_get_response(response);
+  const guint code = webkit_uri_response_get_status_code(message);
+  const gchar* uri = webkit_uri_response_get_uri(message);
+  if (code == 401 || code == 403 || !can_extract(uri, true)) {
+    webkit_policy_decision_ignore(decision);
+    finish_background(portal, "signIn");
+    return TRUE;
+  }
+  return FALSE;
+}
+
+gboolean background_failed(WebKitWebView*, WebKitLoadEvent, const gchar*, GError*, gpointer data) {
+  finish_background(static_cast<PortalWindow*>(data), "failed");
+  return TRUE;
+}
+
+void auto_homework(PortalWindow* portal, FlMethodCall* call) {
+  portal->background_call = FL_METHOD_CALL(g_object_ref(call));
+  portal->background_cancel = g_cancellable_new();
+  portal->background = gtk_offscreen_window_new();
+  auto* view = WEBKIT_WEB_VIEW(webkit_web_view_new());
+  portal->background_view = view;
+  gtk_window_set_default_size(GTK_WINDOW(portal->background), 960, 720);
+  gtk_container_add(GTK_CONTAINER(portal->background), GTK_WIDGET(view));
+  g_object_set_data(G_OBJECT(view), "periodify-portal", portal);
+  g_signal_connect(view, "decide-policy", G_CALLBACK(background_policy), portal);
+  g_signal_connect(view, "load-changed", G_CALLBACK(background_loaded), portal);
+  g_signal_connect(view, "load-failed", G_CALLBACK(background_failed), portal);
+  portal->background_timeout = g_timeout_add_seconds(22, +[](gpointer data) -> gboolean {
+    auto* portal = static_cast<PortalWindow*>(data);
+    portal->background_timeout = 0;
+    finish_background(portal, "failed");
+    return G_SOURCE_REMOVE;
+  }, portal);
+  gtk_widget_show_all(portal->background);
+  webkit_web_view_load_uri(view, kHomework);
 }
 
 void script_finished(GObject* object, GAsyncResult* result, gpointer data) {
@@ -168,6 +263,8 @@ void handle(FlMethodChannel*, FlMethodCall* call, gpointer data) {
   if (g_strcmp0(method, "close") == 0) {
     if (portal->dialog) gtk_widget_destroy(portal->dialog);
     fl_method_call_respond_success(call, nullptr, nullptr);
+  } else if (g_strcmp0(method, "autoHomework") == 0 && !portal->background_call) {
+    auto_homework(portal, call);
   } else if (g_strcmp0(method, "capture") == 0 && !portal->pending) {
     if (!portal->dialog) {
       open_window(portal, g_strcmp0(string_argument(call, "initialSection"), "Homework") == 0);
@@ -191,6 +288,7 @@ void register_portal_window(FlBinaryMessenger* messenger, GtkWindow* parent) {
   fl_method_channel_set_method_call_handler(channel, handle, portal, +[](gpointer data) {
     auto* portal = static_cast<PortalWindow*>(data);
     if (portal->dialog) gtk_widget_destroy(portal->dialog);
+    finish_background(portal, "failed");
     delete portal;
   });
   g_object_set_data_full(G_OBJECT(parent), "periodify-portal-channel", channel, g_object_unref);

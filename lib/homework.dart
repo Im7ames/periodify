@@ -2,18 +2,25 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import 'model.dart';
+import 'windows_title_bar.dart';
 
 class HomeworkList extends StatelessWidget {
   const HomeworkList({
     super.key,
     required this.snapshot,
     required this.onScrape,
+    required this.onAutoScrape,
     required this.onCompleted,
+    required this.detailsAsPage,
+    this.refreshing = false,
   });
 
   final Snapshot? snapshot;
   final VoidCallback? onScrape;
+  final VoidCallback? onAutoScrape;
   final void Function(int, bool)? onCompleted;
+  final bool detailsAsPage;
+  final bool refreshing;
 
   static String _date(String? value) {
     if (value == null || value.isEmpty) return 'Unavailable';
@@ -42,12 +49,27 @@ class HomeworkList extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 14),
-        if (onScrape != null)
-          FilledButton.icon(
-            onPressed: onScrape,
-            icon: const Icon(Icons.sync),
-            label: const Text('Scrape homework'),
-          ),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            FilledButton.icon(
+              onPressed: onAutoScrape,
+              icon: refreshing
+                  ? const SizedBox.square(
+                      dimension: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.sync),
+              label: Text(refreshing ? 'Refreshing homework…' : 'Auto scrape'),
+            ),
+            OutlinedButton.icon(
+              onPressed: onScrape,
+              icon: const Icon(Icons.open_in_browser),
+              label: const Text('Scrape homework'),
+            ),
+          ],
+        ),
         const SizedBox(height: 16),
         if (tasks.isEmpty)
           Text(
@@ -61,19 +83,7 @@ class HomeworkList extends StatelessWidget {
             child: Card(
               margin: EdgeInsets.zero,
               child: ListTile(
-                onTap: () => showDialog<void>(
-                  context: context,
-                  builder: (dialog) => AlertDialog(
-                    title: Text(task['title'] ?? 'Homework'),
-                    content: SingleChildScrollView(child: _details(task)),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(dialog),
-                        child: const Text('Close'),
-                      ),
-                    ],
-                  ),
-                ),
+                onTap: () => _openDetails(context, task),
                 leading: Checkbox(
                   semanticLabel: 'Mark ${task['title'] ?? 'homework'} complete',
                   value: task['completed'] == 'true',
@@ -81,19 +91,64 @@ class HomeworkList extends StatelessWidget {
                       ? null
                       : (value) => onCompleted!(index, value ?? false),
                 ),
-                title: Text(
-                  task['title']?.isNotEmpty == true
-                      ? task['title']!
-                      : 'Untitled homework',
-                ),
-                subtitle: Padding(
-                  padding: const EdgeInsets.only(top: 5),
-                  child: _details(task),
-                ),
+                title: Text(_title(task)),
               ),
             ),
           ),
       ],
+    );
+  }
+
+  String _title(Map<String, String> task) =>
+      task['title']?.isNotEmpty == true ? task['title']! : 'Untitled homework';
+
+  void _openDetails(BuildContext context, Map<String, String> task) {
+    if (detailsAsPage) {
+      Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (context) => Scaffold(
+            appBar: usesWindowsTitleBar
+                ? const WindowsTitleBar(
+                    title: Text('Homework details'),
+                    leading: BackButton(),
+                  )
+                : AppBar(title: const Text('Homework details')),
+            body: SafeArea(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 720),
+                  child: ListView(
+                    padding: const EdgeInsets.all(24),
+                    children: [
+                      Text(
+                        _title(task),
+                        style: Theme.of(context).textTheme.headlineMedium,
+                      ),
+                      const SizedBox(height: 20),
+                      _details(task),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      return;
+    }
+    showDialog<void>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(_title(task)),
+        scrollable: true,
+        content: _details(task),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
     );
   }
 

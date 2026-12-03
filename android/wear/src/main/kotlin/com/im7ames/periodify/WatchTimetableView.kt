@@ -69,10 +69,6 @@ internal class WatchTimetableView(context: Context) : LinearLayout(context) {
             isFocusable = true
             setOnClickListener { onOpen() }
             addView(label(item.title, 14f, Color.WHITE, bold = true))
-            val info = listOf(item.subject, item.due.takeIf(String::isNotBlank)?.let { "Due $it" }.orEmpty())
-                .filter(String::isNotBlank).joinToString(" · ")
-            if (info.isNotEmpty()) addView(label(info, 11f, WatchTimetableColors.mint))
-            if (item.completed) addView(label("Completed", 10f, WatchTimetableColors.mutedText))
         }
         addView(card, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
             bottomMargin = dp(5)
@@ -86,6 +82,10 @@ internal class WatchTimetableView(context: Context) : LinearLayout(context) {
             setOnClickListener { onBack() }
         })
         addHeader(item.title)
+        addHomeworkInfo(item)
+    }
+
+    fun addHomeworkInfo(item: WatchHomework) {
         addMessage(listOf(item.subject, item.teacher).filter(String::isNotBlank).joinToString(" · "))
         if (item.set.isNotBlank()) addMessage("Set ${item.set}")
         if (item.due.isNotBlank()) addMessage("Due ${item.due}")

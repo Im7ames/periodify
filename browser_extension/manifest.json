@@ -1,9 +1,13 @@
 {
   "manifest_version": 3,
   "name": "Periodify Bromcom Capture",
-  "version": "1.0.0",
-  "description": "Manually save the timetable or homework displayed in Bromcom for Periodify.",
+  "version": "1.1.0",
+  "description": "Capture your Bromcom timetable or refresh homework for Periodify.",
   "permissions": ["activeTab", "scripting"],
+  "optional_host_permissions": ["https://www.bromcomvle.com/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
   "action": {
     "default_title": "Periodify",
     "default_popup": "popup.html"

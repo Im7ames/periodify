@@ -1,3 +1,8 @@
+# Periodify 0.1.20
+
+- Show homework titles and completion checkboxes in the list. Open assignment details in a modal by default, or select a full page in Homework settings, including on Wear OS.
+- Refresh homework on demand without opening the in-app browser on Android, Windows, macOS and Linux. The Chrome and Edge extension also offers Auto scrape homework with the browser’s existing Bromcom session.
+
 # Periodify 0.1.19
 
 - Keep the previous and next controls visible on small round Wear OS timetable tiles so you can browse the full day.

@@ -288,7 +288,9 @@ List<Map<String, String>> parseHomework(String source) {
   final results = <Map<String, String>>[];
   for (final row in table.querySelectorAll('tbody tr')) {
     final cells = row.querySelectorAll('td');
-    if (cells.length == 1 && cells.first.classes.contains('dataTables_empty')) {
+    if (cells.length == 1 &&
+        (cells.first.classes.contains('dataTables_empty') ||
+            cells.first.classes.contains('dt-empty'))) {
       continue;
     }
     if (cells.length != 10 &&

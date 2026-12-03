@@ -1,6 +1,7 @@
 package com.im7ames.periodify
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -36,6 +37,7 @@ class WatchActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeList
     private var homeworkTab = false
     private var selectedHomework: WatchHomework? = null
     private var lastHomework: List<WatchHomework>? = null
+    private var homeworkDialog: AlertDialog? = null
 
     private data class TimetableContent(
         val dateLabel: String,
@@ -79,7 +81,11 @@ class WatchActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeList
     }
     override fun onResume() { super.onResume(); preferences.registerOnSharedPreferenceChangeListener(this); handler.post(tick) }
     override fun onPause() { handler.removeCallbacks(tick); preferences.unregisterOnSharedPreferenceChangeListener(this); super.onPause() }
-    override fun onDestroy() { updates.shutdownNow(); super.onDestroy() }
+    override fun onDestroy() {
+        homeworkDialog?.dismiss()
+        updates.shutdownNow()
+        super.onDestroy()
+    }
     override fun onSharedPreferenceChanged(p: SharedPreferences?, key: String?) { runOnUiThread { render() } }
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -153,12 +159,12 @@ class WatchActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeList
                 timetable.addTabs(true, ::selectTab)
                 timetable.addHeader("Homework")
                 if (items.isEmpty()) timetable.addMessage("Scrape homework on your phone to see it here.")
-                for (task in items) timetable.addHomework(task) {
-                    selectedHomework = task
-                    lastHomework = null
-                    render()
-                    scroll.scrollTo(0, 0)
-                }
+                for (task in items) timetable.addHomework(task) { openHomework(task) }
+                timetable.addView(Button(this).apply {
+                    text = "Homework settings"
+                    isAllCaps = false
+                    setOnClickListener { chooseHomeworkDetailStyle() }
+                })
             }
             return
         }
@@ -219,6 +225,39 @@ class WatchActivity : Activity(), SharedPreferences.OnSharedPreferenceChangeList
                 setOnClickListener { WatchSnapshot.save(this@WatchActivity, "") }
             })
         }
+    }
+
+    private fun openHomework(item: WatchHomework) {
+        if (preferences.getBoolean("homeworkDetailsAsPage", false)) {
+            selectedHomework = item
+            lastHomework = null
+            render()
+            scroll.scrollTo(0, 0)
+            return
+        }
+        val details = WatchTimetableView(this).apply {
+            val padding = (8 * resources.displayMetrics.density).toInt()
+            setPadding(padding, padding, padding, padding)
+            addHomeworkInfo(item)
+        }
+        val content = ScrollView(this).apply { addView(details) }
+        homeworkDialog = AlertDialog.Builder(this)
+            .setTitle(item.title)
+            .setView(content)
+            .setPositiveButton("Close", null)
+            .show()
+    }
+
+    private fun chooseHomeworkDetailStyle() {
+        val current = if (preferences.getBoolean("homeworkDetailsAsPage", false)) 1 else 0
+        homeworkDialog = AlertDialog.Builder(this)
+            .setTitle("Assignment details")
+            .setSingleChoiceItems(arrayOf("Modal", "Full page"), current) { dialog, selected ->
+                preferences.edit().putBoolean("homeworkDetailsAsPage", selected == 1).apply()
+                dialog.dismiss()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun selectTab(homework: Boolean) {

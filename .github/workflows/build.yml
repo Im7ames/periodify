@@ -36,7 +36,7 @@ jobs:
       - run: flutter test
       - run: flutter build web --release
       - name: Package the browser extension with the web app
-        run: cd browser_extension && zip -q ../build/web/extension/periodify-extension.zip manifest.json popup.html popup.css popup.js capture.js
+        run: cd browser_extension && zip -q ../build/web/extension/periodify-extension.zip manifest.json popup.html popup.css popup.js capture.js homework.js background.js
       - name: Record build provenance
         env:
           RELEASE_VERSION: ${{ inputs.release_version }}

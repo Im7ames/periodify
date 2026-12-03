@@ -14,7 +14,9 @@ function readPeriodifyTable(expectedSection) {
     return element.outerHTML;
   };
   if (pathname.toLowerCase() === '/homework') {
-    if (document.querySelector('#HomeworkTable_processing')?.offsetParent) return '';
+    const processing = document.querySelector('#HomeworkTable_processing');
+    if (processing && getComputedStyle(processing).display !== 'none' &&
+        getComputedStyle(processing).visibility !== 'hidden') return '';
     const homework = document.querySelector('#HomeworkTable');
     return homework ? cleanup(homework.cloneNode(true)) : '';
   }

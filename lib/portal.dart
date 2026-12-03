@@ -9,6 +9,114 @@ import 'package:intl/intl.dart';
 import 'model.dart';
 import 'windows_title_bar.dart';
 
+const _linuxPortal = MethodChannel('com.im7ames.periodify/linuxPortal');
+const _bromcomHome = 'https://www.bromcomvle.com/';
+const _bromcomHomework = '${_bromcomHome}Homework';
+const _signInRequired =
+    'Open Scrape homework to sign in to Bromcom, then try Auto scrape again.';
+const _homeworkUnavailable =
+    'Could not refresh the homework table. Try Auto scrape again or open Scrape homework.';
+
+bool _isHomework(Uri? url) =>
+    url?.scheme == 'https' &&
+    url?.host == 'www.bromcomvle.com' &&
+    url?.port == 443 &&
+    url?.path.toLowerCase() == '/homework';
+
+Snapshot _importHomework(String source, Snapshot? previous) {
+  final now = DateTime.now();
+  final saved =
+      previous ??
+      Snapshot(lessons: [], week: dayKey(weekStart(now)), scrapedAt: now);
+  return saved.refreshHomework(parseHomework(source), now);
+}
+
+Future<Snapshot> autoScrapeHomework(Snapshot? previous) async {
+  final capture = await rootBundle.loadString('browser_extension/capture.js');
+  final homework = await rootBundle.loadString('browser_extension/homework.js');
+  final script =
+      '$capture\n$homework\nreturn await readPeriodifyHomework(readPeriodifyTable);';
+  String? source;
+  if (defaultTargetPlatform == TargetPlatform.linux) {
+    final result = await _linuxPortal
+        .invokeMapMethod<String, String>('autoHomework', {'script': script})
+        .timeout(const Duration(seconds: 24));
+    if (result?['status'] == 'signIn') {
+      throw const FormatException(_signInRequired);
+    }
+    source = result?['source'];
+  } else {
+    source = await _headlessHomework(script);
+  }
+  if (source == null || source.isEmpty) {
+    throw const FormatException(_homeworkUnavailable);
+  }
+  return _importHomework(source, previous);
+}
+
+Future<String?> _headlessHomework(String script) async {
+  final result = Completer<String?>();
+  var reading = false;
+  void finish([String? value]) {
+    if (!result.isCompleted) result.complete(value);
+  }
+
+  // The system webview keeps its own session. This view only loads Homework.
+  final browser = HeadlessInAppWebView(
+    initialUrlRequest: URLRequest(url: WebUri(_bromcomHomework)),
+    initialSettings: InAppWebViewSettings(
+      javaScriptEnabled: true,
+      useShouldOverrideUrlLoading: true,
+      supportMultipleWindows: false,
+    ),
+    shouldOverrideUrlLoading: (_, action) async {
+      final url = action.request.url;
+      if (action.isForMainFrame && !_isHomework(url)) {
+        finish('signIn');
+        return NavigationActionPolicy.CANCEL;
+      }
+      return url?.scheme == 'https'
+          ? NavigationActionPolicy.ALLOW
+          : NavigationActionPolicy.CANCEL;
+    },
+    onLoadStop: (controller, url) async {
+      if (reading || result.isCompleted || url == null) return;
+      if (!_isHomework(url)) {
+        if (url.scheme == 'https') finish('signIn');
+        return;
+      }
+      reading = true;
+      try {
+        final reply = await controller.callAsyncJavaScript(
+          functionBody: script,
+        );
+        finish(reply?.value is String ? reply!.value as String : null);
+      } on Exception {
+        finish();
+      }
+    },
+    onReceivedError: (_, request, _) {
+      if (request.isForMainFrame == true) finish();
+    },
+    onReceivedHttpError: (_, request, response) {
+      if (request.isForMainFrame != true) return;
+      final code = response.statusCode;
+      finish(code == 401 || code == 403 ? 'signIn' : null);
+    },
+  );
+  try {
+    await browser.run().timeout(const Duration(seconds: 8));
+    final value = await result.future.timeout(const Duration(seconds: 24));
+    if (value == 'signIn') throw const FormatException(_signInRequired);
+    return value;
+  } on TimeoutException {
+    return null;
+  } finally {
+    finish();
+    await browser.dispose();
+  }
+}
+
 class PortalPage extends StatefulWidget {
   const PortalPage({
     super.key,
@@ -24,7 +132,6 @@ class PortalPage extends StatefulWidget {
 }
 
 class _PortalPageState extends State<PortalPage> {
-  static const linuxPortal = MethodChannel('com.im7ames.periodify/linuxPortal');
   bool get linux => defaultTargetPlatform == TargetPlatform.linux;
   InAppWebViewController? controller;
   bool busy = false;
@@ -50,7 +157,7 @@ class _PortalPageState extends State<PortalPage> {
       while (mounted &&
           !finished &&
           ModalRoute.of(context)?.isCurrent == true) {
-        final result = await linuxPortal.invokeMapMethod<String, String>(
+        final result = await _linuxPortal.invokeMapMethod<String, String>(
           'capture',
           {
             'instruction': error ?? instructions,
@@ -73,7 +180,7 @@ class _PortalPageState extends State<PortalPage> {
       }
     } finally {
       try {
-        await linuxPortal.invokeMethod<void>('close');
+        await _linuxPortal.invokeMethod<void>('close');
       } on Exception {
         // The native host may already have closed the browser.
       }
@@ -128,18 +235,16 @@ class _PortalPageState extends State<PortalPage> {
         final source = linuxCapture == null
             ? await controller!.evaluateJavascript(source: await _extract)
             : linuxCapture['source'];
-        final homework = parseHomework(source as String? ?? '');
-        final now = DateTime.now();
-        final previous =
-            widget.previous ??
-            Snapshot(lessons: [], week: dayKey(weekStart(now)), scrapedAt: now);
+        final result = _importHomework(
+          source as String? ?? '',
+          widget.previous,
+        );
         if (mounted) {
           finished = true;
-          Navigator.pop(context, previous.refreshHomework(homework, now));
+          Navigator.pop(context, result);
         }
         return;
       }
-      // This is the only extraction call. No page-load or scheduled scraping.
       if (widget.homeworkOnly) {
         throw const FormatException(
           'Open Homework in Bromcom, then press Scrape.',
@@ -233,9 +338,7 @@ class _PortalPageState extends State<PortalPage> {
               child: InAppWebView(
                 initialUrlRequest: URLRequest(
                   url: WebUri(
-                    widget.homeworkOnly
-                        ? 'https://www.bromcomvle.com/Homework'
-                        : 'https://www.bromcomvle.com/',
+                    widget.homeworkOnly ? _bromcomHomework : _bromcomHome,
                   ),
                 ),
                 initialSettings: InAppWebViewSettings(

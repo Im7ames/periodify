@@ -8,18 +8,19 @@ import 'package:periodify/windows_title_bar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('Linux homework import shows metadata and saves completion', (
+  testWidgets('Homework auto scrape and detail modes preserve completion', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
     const channel = MethodChannel('com.im7ames.periodify/linuxPortal');
     final messenger = tester.binding.defaultBinaryMessenger;
     final methods = <String>[];
+    var expired = false;
     messenger.setMockMethodCallHandler(channel, (call) async {
       methods.add(call.method);
-      if (call.method == 'close') return null;
-      expect(call.method, 'capture');
-      expect(call.arguments['initialSection'], 'Homework');
+      expect(call.method, 'autoHomework');
+      expect(call.arguments['script'], contains('readPeriodifyHomework'));
+      if (expired) return {'status': 'signIn'};
       return {
         'url': 'https://www.bromcomvle.com/Homework',
         'source': '''
@@ -37,14 +38,23 @@ void main() {
     expect(methods, isEmpty);
     await tester.tap(find.text('Homework'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Scrape homework'));
+    await tester.tap(find.text('Auto scrape'));
     await tester.pumpAndSettle();
-    expect(methods, ['capture', 'close']);
+    expect(methods, ['autoHomework']);
+    expect(find.text('Ms Example'), findsNothing);
+    expect(find.text('Due 11 Dec 2026'), findsNothing);
+    await tester.tap(find.text('Practice the exercise'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsOneWidget);
     expect(find.text('Ms Example'), findsOneWidget);
     expect(find.text('Music'), findsOneWidget);
     expect(find.text('Due 11 Dec 2026'), findsOneWidget);
     expect(find.text('Set 4 Dec 2026'), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byType(Checkbox));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Auto scrape'));
     await tester.pumpAndSettle();
     final prefs = await SharedPreferences.getInstance();
     expect(
@@ -53,6 +63,31 @@ void main() {
           .single['completed'],
       'true',
     );
+    expired = true;
+    await tester.tap(find.text('Auto scrape'));
+    await tester.pumpAndSettle();
+    expect(methods, ['autoHomework', 'autoHomework', 'autoHomework']);
+    expect(find.textContaining('sign in to Bromcom'), findsOneWidget);
+    expect(find.text('Practice the exercise'), findsOneWidget);
+
+    Finder destination(String name) => find.descendant(
+      of: find.byType(NavigationBar),
+      matching: find.text(name),
+    );
+    await tester.tap(destination('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'Homework'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Full page'));
+    await tester.pumpAndSettle();
+    expect(prefs.getBool('homeworkDetailsAsPage'), true);
+    await tester.tap(destination('Homework'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Practice the exercise'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.text('Homework details'), findsOneWidget);
+    expect(find.text('Ms Example'), findsOneWidget);
     expect(tester.takeException(), isNull);
   }, variant: const TargetPlatformVariant({TargetPlatform.linux}));
 

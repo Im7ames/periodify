@@ -9,7 +9,7 @@ An independent Bromcom timetable companion. Flutter powers Android, Windows, mac
 
 1. On Android, Windows, macOS or Linux, press **Scrape** and sign in through Bromcom's **Microsoft** button.
 2. Open **My Timetable**, select a teaching week, wait for loading to finish, and press **Scrape**. For a repeating timetable, set the number of weeks in **Settings → Timetable** before opening Bromcom. Follow the Week A, Week B, and later prompts in one session.
-3. Open the **Homework** tab, then press **Scrape homework**. After signing in, select **Homework** in Bromcom and press **Scrape**. Each import adds or updates the assignments on the displayed page of Bromcom’s table. Tick an assignment to mark it complete in Periodify. Set dates appear when Bromcom includes them in the table.
+3. Open **Homework → Scrape homework** to sign in to Bromcom and save assignments. After signing in, use **Auto scrape** to refresh the homework table on demand without opening the in-app browser. Tap an assignment title for its details, or tick it to mark it complete in Periodify. Set dates appear when Bromcom provides them. Choose **Modal** or **Full page** in **Settings → Homework**. On Wear OS, this choice is under **Homework settings** in the Homework tab.
 4. Add named periods with start and end times in **Settings → Timetable**. Match the name to a Bromcom label or link a different label in the editor, for example **Afternoon tutorial** linked to **P7**. The app and paired watch use the names and times for matching lessons.
 5. Install the companion on a paired Wear OS watch. Phone and watch must share the same application ID and signing certificate. Saving a snapshot queues it to the watch; you can also press **Sync saved timetable**.
 
@@ -25,7 +25,7 @@ Add **Today’s timetable** from the watch’s tile picker. Use its arrows to br
 
 To add **Now and next**, edit your watch face and choose it from Periodify. A small-image slot shows the current lesson in bold above the lighter next lesson. Short-text slots receive both codes, and the watch face styles them. When no current or next lesson remains, the complication shows the unfinished homework count above `hw`. Tap the complication to open the timetable or homework.
 
-In the web app, press **Scrape** and open **Extension setup** to install the Periodify extension in Chrome or Edge. It captures the displayed table only when you press **Scrape** in the extension. Import the downloaded capture into Periodify. For a repeating timetable, import the teaching weeks in order.
+In the web app, press **Scrape** and open **Extension setup** to install the Periodify extension in Chrome or Edge. Press **Scrape** in the extension to capture the open Bromcom table, or press **Auto scrape homework** to fetch it using your existing browser sign-in. Import the downloaded capture into Periodify. For a repeating timetable, import the teaching weeks in order.
 
 The information and downloads page ships at `/landing/` alongside the Flutter web app.
 
