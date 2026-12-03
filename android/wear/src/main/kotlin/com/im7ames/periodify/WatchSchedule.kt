@@ -32,6 +32,8 @@ internal class WatchSchedule(raw: String) {
                 item.optString("due"),
                 item.optString("status"),
                 item.optString("completed") == "true",
+                item.optString("description"),
+                item.optString("descriptionOnPhone") == "true",
             )
         }.sortedBy { item ->
             runCatching {
@@ -92,6 +94,8 @@ internal data class WatchHomework(
     val due: String,
     val status: String,
     val completed: Boolean,
+    val description: String = "",
+    val descriptionOnPhone: Boolean = false,
 )
 
 internal data class WatchLesson(

@@ -105,7 +105,8 @@ void main() {
       <table id="HomeworkTable">
         <thead><tr><th>Subject</th><th>Title</th><th>Date Set</th>
           <th>Set by</th><th>Due Date</th><th>Status</th></tr></thead>
-        <tbody><tr><td>Science</td><td>Read chapter</td><td>10/11/2026</td>
+        <tbody><tr data-periodify-description="Read chapter.&#10;Answer questions 1 &amp; 2.">
+          <td>Science</td><td>Read chapter</td><td>10/11/2026</td>
           <td>Ms Example</td><td>19/11/2026</td><td>Not Due</td></tr></tbody>
       </table>
     ''').single;
@@ -113,17 +114,19 @@ void main() {
     expect(task['due'], '19/11/2026');
     expect(task['subject'], 'Science');
     expect(task['teacher'], 'Ms Example');
+    expect(task['description'], 'Read chapter.\nAnswer questions 1 & 2.');
 
     final now = DateTime(2026, 11, 17);
     final saved = Snapshot(lessons: [], scrapedAt: now, week: '2026-11-16')
         .refreshHomework([task], now)
         .completeHomework(0, true)
         .refreshHomework([
-          {...task, 'status': 'Due'},
+          {...task, 'status': 'Due'}..remove('description'),
         ], now);
     final restored = Snapshot.decode(saved.encode());
     expect(restored.homework.single['completed'], 'true');
     expect(restored.homework.single['status'], 'Due');
+    expect(restored.homework.single['description'], task['description']);
     expect(
       restored.completeHomework(0, false).homework.single['completed'],
       'false',

@@ -91,6 +91,14 @@ internal class WatchTimetableView(context: Context) : LinearLayout(context) {
         if (item.due.isNotBlank()) addMessage("Due ${item.due}")
         if (item.completed) addMessage("Completed")
         if (item.status.isNotBlank()) addMessage("Bromcom · ${item.status}")
+        if (item.description.isNotBlank()) {
+            addMessage("Instructions")
+            addView(label(item.description, 13f, Color.WHITE).apply {
+                setPadding(dp(4), dp(3), dp(4), dp(5))
+            })
+        } else if (item.descriptionOnPhone) {
+            addMessage("Read the instructions in Periodify on your phone.")
+        }
     }
 
     fun addMessage(message: String) {

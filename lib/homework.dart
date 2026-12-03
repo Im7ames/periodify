@@ -183,6 +183,12 @@ class HomeworkList extends StatelessWidget {
       Text('Due ${_date(task['due'])}'),
       if (task['status']?.isNotEmpty == true)
         Text('Bromcom · ${task['status']}'),
+      const SizedBox(height: 14),
+      const Text('Instructions', style: TextStyle(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 4),
+      SelectableText(
+        task['description'] ?? 'No instructions have been imported.',
+      ),
     ],
   );
 }

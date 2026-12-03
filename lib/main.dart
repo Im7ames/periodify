@@ -548,9 +548,8 @@ class _HomeState extends State<Home> {
     final linked = {
       for (final label in scrapedPeriodLabels) label: ?periodFor(label),
     };
-    return jsonEncode({
+    final payload = <String, Object?>{
       'schema': 1,
-      if (includeHomework) 'homework': current.homework,
       'scrapedAt': current.scrapedAt.toUtc().toIso8601String(),
       if (current.rotation case final rotation?) 'rotation': rotation.toJson(),
       'bells': {
@@ -570,7 +569,37 @@ class _HomeState extends State<Home> {
             'color': ?lesson.color,
           },
       ],
-    });
+    };
+    if (includeHomework) {
+      final items = [
+        for (final task in current.homework)
+          Map<String, String>.of(task)..remove('description'),
+      ];
+      for (final (index, task) in current.homework.indexed) {
+        if (task['description']?.isNotEmpty == true) {
+          items[index]['descriptionOnPhone'] = 'true';
+        }
+      }
+      payload['homework'] = items;
+      // Preserve the schedule and homework list if the watch transfer is full.
+      var remaining = 90000 - utf8.encode(jsonEncode(payload)).length;
+      for (final (index, task) in current.homework.indexed) {
+        if (task['description'] case final description?
+            when description.isNotEmpty) {
+          final metadata = items[index];
+          final full = {...metadata, 'description': description}
+            ..remove('descriptionOnPhone');
+          final extra =
+              utf8.encode(jsonEncode(full)).length -
+              utf8.encode(jsonEncode(metadata)).length;
+          if (extra <= remaining) {
+            items[index] = full;
+            remaining -= extra;
+          }
+        }
+      }
+    }
+    return jsonEncode(payload);
   }
 
   Future<void> restoreAndroidWidgets() async {

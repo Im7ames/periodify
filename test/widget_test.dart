@@ -11,6 +11,7 @@ void main() {
   testWidgets('Homework auto scrape and detail modes preserve completion', (
     tester,
   ) async {
+    const instructions = 'Play bars 3–8.\nStart slowly, then repeat.';
     SharedPreferences.setMockInitialValues({});
     const channel = MethodChannel('com.im7ames.periodify/linuxPortal');
     final messenger = tester.binding.defaultBinaryMessenger;
@@ -27,7 +28,8 @@ void main() {
           <table id="HomeworkTable">
             <thead><tr><th>Due Date</th><th>Date Set</th><th>Title</th>
               <th>Subject</th><th>Teacher</th><th>Status</th></tr></thead>
-            <tbody><tr><td>11/12/2026</td><td>04/12/2026</td><td>Practice the exercise</td>
+            <tbody><tr data-periodify-description="Play bars 3–8.&#10;Start slowly, then repeat.">
+              <td>11/12/2026</td><td>04/12/2026</td><td>Practice the exercise</td>
               <td>Music</td><td>Ms Example</td><td>Not Due</td></tr></tbody>
           </table>''',
       };
@@ -43,6 +45,7 @@ void main() {
     expect(methods, ['autoHomework']);
     expect(find.text('Ms Example'), findsNothing);
     expect(find.text('Due 11 Dec 2026'), findsNothing);
+    expect(find.text(instructions), findsNothing);
     await tester.tap(find.text('Practice the exercise'));
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsOneWidget);
@@ -50,6 +53,7 @@ void main() {
     expect(find.text('Music'), findsOneWidget);
     expect(find.text('Due 11 Dec 2026'), findsOneWidget);
     expect(find.text('Set 4 Dec 2026'), findsOneWidget);
+    expect(find.text(instructions), findsOneWidget);
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
     await tester.tap(find.byType(Checkbox));
@@ -88,6 +92,7 @@ void main() {
     expect(find.byType(AlertDialog), findsNothing);
     expect(find.text('Homework details'), findsOneWidget);
     expect(find.text('Ms Example'), findsOneWidget);
+    expect(find.text(instructions), findsOneWidget);
     expect(tester.takeException(), isNull);
   }, variant: const TargetPlatformVariant({TargetPlatform.linux}));
 

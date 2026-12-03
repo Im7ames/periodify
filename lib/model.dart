@@ -285,6 +285,11 @@ List<Map<String, String>> parseHomework(String source) {
     'assignedby',
   ], 5);
   final statusColumn = column(['status', 'submissionstatus'], 6);
+  final descriptionColumn = column([
+    'description',
+    'homeworkdescription',
+    'instructions',
+  ]);
   final results = <Map<String, String>>[];
   for (final row in table.querySelectorAll('tbody tr')) {
     final cells = row.querySelectorAll('td');
@@ -311,7 +316,10 @@ List<Map<String, String>> parseHomework(String source) {
     if (homeworkDate(date) == null) {
       throw const FormatException('Unrecognised homework due date.');
     }
-    final set = value(setColumn);
+    final set = row.attributes['data-periodify-set'] ?? value(setColumn);
+    final description =
+        row.attributes['data-periodify-description']?.trim() ??
+        value(descriptionColumn);
     results.add({
       'due': date,
       'title': value(titleColumn),
@@ -319,6 +327,7 @@ List<Map<String, String>> parseHomework(String source) {
       'teacher': value(teacherColumn),
       'status': value(statusColumn),
       if (homeworkDate(set) != null) 'set': set,
+      if (description.isNotEmpty) 'description': description,
     });
   }
   return results;

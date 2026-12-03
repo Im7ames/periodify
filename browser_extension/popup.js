@@ -29,8 +29,15 @@ button.addEventListener('click', async () => {
       status.textContent = 'Sign in to Bromcom and open the timetable or homework page first.';
       return;
     }
-    const [capture] = await chrome.scripting.executeScript({
-      target: {tabId: tab.id},
+    const target = {tabId: tab.id};
+    if (section === 'homework') {
+      await chrome.scripting.executeScript({target, files: ['capture.js', 'homework.js']});
+    }
+    const [capture] = await chrome.scripting.executeScript(section === 'homework' ? {
+      target,
+      func: () => readPeriodifyHomework(readPeriodifyTable, false),
+    } : {
+      target,
       func: readPeriodifyTable,
       args: [section],
     });

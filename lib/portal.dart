@@ -32,15 +32,12 @@ Snapshot _importHomework(String source, Snapshot? previous) {
 }
 
 Future<Snapshot> autoScrapeHomework(Snapshot? previous) async {
-  final capture = await rootBundle.loadString('browser_extension/capture.js');
-  final homework = await rootBundle.loadString('browser_extension/homework.js');
-  final script =
-      '$capture\n$homework\nreturn await readPeriodifyHomework(readPeriodifyTable);';
+  final script = await _homeworkScript(allPages: true);
   String? source;
   if (defaultTargetPlatform == TargetPlatform.linux) {
     final result = await _linuxPortal
         .invokeMapMethod<String, String>('autoHomework', {'script': script})
-        .timeout(const Duration(seconds: 24));
+        .timeout(const Duration(seconds: 58));
     if (result?['status'] == 'signIn') {
       throw const FormatException(_signInRequired);
     }
@@ -48,10 +45,16 @@ Future<Snapshot> autoScrapeHomework(Snapshot? previous) async {
   } else {
     source = await _headlessHomework(script);
   }
-  if (source == null || source.isEmpty) {
+  if (source == null || source.isEmpty || source.length > 2000000) {
     throw const FormatException(_homeworkUnavailable);
   }
   return _importHomework(source, previous);
+}
+
+Future<String> _homeworkScript({required bool allPages}) async {
+  final capture = await rootBundle.loadString('browser_extension/capture.js');
+  final homework = await rootBundle.loadString('browser_extension/homework.js');
+  return '$capture\n$homework\nreturn await readPeriodifyHomework(readPeriodifyTable, $allPages);';
 }
 
 Future<String?> _headlessHomework(String script) async {
@@ -106,7 +109,7 @@ Future<String?> _headlessHomework(String script) async {
   );
   try {
     await browser.run().timeout(const Duration(seconds: 8));
-    final value = await result.future.timeout(const Duration(seconds: 24));
+    final value = await result.future.timeout(const Duration(seconds: 55));
     if (value == 'signIn') throw const FormatException(_signInRequired);
     return value;
   } on TimeoutException {
@@ -163,6 +166,7 @@ class _PortalPageState extends State<PortalPage> {
             'instruction': error ?? instructions,
             'initialSection': widget.homeworkOnly ? 'Homework' : '',
             'script': await _extract,
+            'homeworkScript': await _homeworkScript(allPages: false),
           },
         );
         if (!mounted) return;
@@ -233,7 +237,12 @@ class _PortalPageState extends State<PortalPage> {
           );
         }
         final source = linuxCapture == null
-            ? await controller!.evaluateJavascript(source: await _extract)
+            ? (await controller!
+                      .callAsyncJavaScript(
+                        functionBody: await _homeworkScript(allPages: false),
+                      )
+                      .timeout(const Duration(seconds: 50)))
+                  ?.value
             : linuxCapture['source'];
         final result = _importHomework(
           source as String? ?? '',

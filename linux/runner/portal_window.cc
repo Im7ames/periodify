@@ -16,7 +16,6 @@ struct PortalWindow {
   WebKitWebView* view = nullptr;
   FlMethodCall* pending = nullptr;
   GCancellable* cancellation = nullptr;
-  gchar* script = nullptr;
   GtkWidget* background = nullptr;
   WebKitWebView* background_view = nullptr;
   FlMethodCall* background_call = nullptr;
@@ -131,7 +130,7 @@ void auto_homework(PortalWindow* portal, FlMethodCall* call) {
   g_signal_connect(view, "decide-policy", G_CALLBACK(background_policy), portal);
   g_signal_connect(view, "load-changed", G_CALLBACK(background_loaded), portal);
   g_signal_connect(view, "load-failed", G_CALLBACK(background_failed), portal);
-  portal->background_timeout = g_timeout_add_seconds(22, +[](gpointer data) -> gboolean {
+  portal->background_timeout = g_timeout_add_seconds(54, +[](gpointer data) -> gboolean {
     auto* portal = static_cast<PortalWindow*>(data);
     portal->background_timeout = 0;
     finish_background(portal, "failed");
@@ -147,8 +146,12 @@ void script_finished(GObject* object, GAsyncResult* result, gpointer data) {
       g_object_get_data(G_OBJECT(call), "periodify-portal-cancellation"));
   g_autofree gchar* uri = static_cast<gchar*>(
       g_object_steal_data(G_OBJECT(call), "periodify-portal-uri"));
-  g_autoptr(JSCValue) value = webkit_web_view_evaluate_javascript_finish(
-      WEBKIT_WEB_VIEW(object), result, nullptr);
+  g_autoptr(JSCValue) value =
+      g_object_get_data(G_OBJECT(call), "periodify-portal-homework")
+          ? webkit_web_view_call_async_javascript_function_finish(
+                WEBKIT_WEB_VIEW(object), result, nullptr)
+          : webkit_web_view_evaluate_javascript_finish(
+                WEBKIT_WEB_VIEW(object), result, nullptr);
   if (g_cancellable_is_cancelled(cancellation)) {
     fl_method_call_respond_success(call, nullptr, nullptr);
     return;
@@ -177,8 +180,16 @@ void respond(GtkDialog* dialog, gint response, PortalWindow* portal) {
   g_object_set_data_full(G_OBJECT(call), "periodify-portal-cancellation",
                          g_object_ref(portal->cancellation), g_object_unref);
   g_object_set_data_full(G_OBJECT(call), "periodify-portal-uri", g_strdup(uri), g_free);
-  webkit_web_view_evaluate_javascript(portal->view, portal->script, -1, nullptr,
-                                      nullptr, portal->cancellation, script_finished, call);
+  if (can_extract(uri, true)) {
+    g_object_set_data(G_OBJECT(call), "periodify-portal-homework", GINT_TO_POINTER(1));
+    webkit_web_view_call_async_javascript_function(
+        portal->view, string_argument(call, "homeworkScript"), -1, nullptr,
+        nullptr, nullptr, portal->cancellation, script_finished, call);
+  } else {
+    webkit_web_view_evaluate_javascript(
+        portal->view, string_argument(call, "script"), -1, nullptr,
+        nullptr, portal->cancellation, script_finished, call);
+  }
 }
 
 void destroyed(GtkWidget*, PortalWindow* portal) {
@@ -189,7 +200,6 @@ void destroyed(GtkWidget*, PortalWindow* portal) {
     fl_method_call_respond_success(portal->pending, nullptr, nullptr);
     g_clear_object(&portal->pending);
   }
-  g_clear_pointer(&portal->script, g_free);
 }
 
 gboolean navigation(WebKitWebView* view, WebKitPolicyDecision* decision,
@@ -270,8 +280,6 @@ void handle(FlMethodChannel*, FlMethodCall* call, gpointer data) {
       open_window(portal, g_strcmp0(string_argument(call, "initialSection"), "Homework") == 0);
     }
     portal->pending = FL_METHOD_CALL(g_object_ref(call));
-    g_free(portal->script);
-    portal->script = g_strdup(string_argument(call, "script"));
     gtk_label_set_text(portal->instruction, string_argument(call, "instruction"));
     gtk_dialog_set_response_sensitive(GTK_DIALOG(portal->dialog), GTK_RESPONSE_APPLY, TRUE);
   } else {
