@@ -1,7 +1,20 @@
 name: Build Periodify
 on:
   push:
+    paths-ignore:
+      - 'README.md'
+      - 'brand/**'
+      - 'website/**'
   pull_request:
+    paths-ignore:
+      - 'README.md'
+      - 'brand/**'
+      - 'website/**'
+      - '.github/workflows/**'
+      - 'CHANGELOG.md'
+      - 'LICENSE'
+      - 'cloudflare.config.ts'
+      - '.gitignore'
   workflow_dispatch:
   workflow_call:
     inputs:
