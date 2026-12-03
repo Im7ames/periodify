@@ -1,7 +1,7 @@
 <div align="center">
   <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="brand/icons/periodify-dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="brand/icons/periodify-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="brand/icons/periodify-light.png">
+  <source media="(prefers-color-scheme: light)" srcset="brand/icons/periodify-dark.png">
   <img src="brand/icons/periodify-light.png" width="100px" height="100px" />
 </picture>
 
