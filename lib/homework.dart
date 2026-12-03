@@ -13,6 +13,7 @@ class HomeworkList extends StatelessWidget {
     required this.onCompleted,
     required this.detailsAsPage,
     this.refreshing = false,
+    this.refreshError,
   });
 
   final Snapshot? snapshot;
@@ -21,6 +22,7 @@ class HomeworkList extends StatelessWidget {
   final void Function(int, bool)? onCompleted;
   final bool detailsAsPage;
   final bool refreshing;
+  final String? refreshError;
 
   static String _date(String? value) {
     if (value == null || value.isEmpty) return 'Unavailable';
@@ -70,6 +72,25 @@ class HomeworkList extends StatelessWidget {
             ),
           ],
         ),
+        if (refreshError case final error?)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                error,
+                style: TextStyle(color: theme.colorScheme.error),
+              ),
+            ),
+          ),
+        if (snapshot?.homeworkAt case final refreshed?)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Text(
+              'Last updated ${DateFormat.yMMMd().add_jm().format(refreshed.toLocal())}',
+              style: theme.textTheme.bodySmall,
+            ),
+          ),
         const SizedBox(height: 16),
         if (tasks.isEmpty)
           Text(

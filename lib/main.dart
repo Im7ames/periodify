@@ -138,6 +138,7 @@ class _HomeState extends State<Home> {
   TimetableLayout timetableLayout = TimetableLayout.cards;
   bool homeworkDetailsAsPage = false;
   bool refreshingHomework = false;
+  String? homeworkRefreshError;
   Timer? layoutClock;
   List<SchedulePeriod> periods = [];
   String watchStatus = 'Ready when your watch is';
@@ -406,7 +407,10 @@ class _HomeState extends State<Home> {
       return;
     }
     final previous = snapshot;
-    setState(() => busy = true);
+    setState(() {
+      busy = true;
+      if (homeworkOnly) homeworkRefreshError = null;
+    });
     Snapshot? result;
     try {
       result = await Navigator.push<Snapshot>(
@@ -459,15 +463,16 @@ class _HomeState extends State<Home> {
     setState(() {
       busy = true;
       refreshingHomework = true;
+      homeworkRefreshError = null;
     });
     Snapshot? updated;
     try {
       updated = await autoScrapeHomework(snapshot);
     } on Exception catch (error) {
       if (mounted) {
-        notice(
-          error is FormatException ? error.message : 'Could not refresh homework. Open Scrape homework to check your Bromcom sign-in.',
-        );
+        setState(() {
+          homeworkRefreshError = error is FormatException ? error.message : 'Could not refresh homework. Open Scrape homework to check your Bromcom sign-in.';
+        });
       }
     } finally {
       if (mounted) {
@@ -477,7 +482,9 @@ class _HomeState extends State<Home> {
         });
       }
     }
-    if (mounted && updated != null) await save(updated, homeworkOnly: true);
+    if (mounted && updated != null) {
+      await save(updated, homeworkOnly: true, announce: false);
+    }
   }
 
   Future<void> importData() async {
@@ -1436,6 +1443,7 @@ class _HomeState extends State<Home> {
           : null,
       detailsAsPage: homeworkDetailsAsPage,
       refreshing: refreshingHomework,
+      refreshError: homeworkRefreshError,
       onCompleted: busy || syncing
           ? null
           : (index, value) async {
