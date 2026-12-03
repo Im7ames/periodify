@@ -1,5 +1,10 @@
 <div align="center">
+  <picture>
+  <source media="(prefers-color-scheme: dark)" srcset="brand/icons/periodify-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="brand/icons/periodify-light.png">
   <img src="brand/icons/periodify-light.png" width="100px" height="100px" />
+</picture>
+
   <h1>Periodify</h1>
 </div>
 
